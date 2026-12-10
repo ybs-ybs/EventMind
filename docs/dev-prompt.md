@@ -17,7 +17,7 @@
 可用验证条件：[环境、测试账号类型、合成数据、真实或 mock 依赖]
 
 【开工前】
-1. 读取 README.md、AGENTS.md、docs/development-guide.md、docs/backlog-and-acceptance.md、contracts/README.md 和任务目录说明。先确认本周任务卡、W 编号及当日交接点，按原需求 TC 编号追踪覆盖范围。仓库的已确认契约与现有代码优先作为对接依据；若两者有冲突，先说明具体字段、调用方和影响。
+1. 读取 README.md、AGENTS.md、docs/development-guide.md、docs/backlog-and-acceptance.md、contracts/README.md、contracts/openapi.json 和任务目录说明。先确认本周任务卡、W 编号及当日交接点，按原需求 TC 编号追踪覆盖范围。实现和 mock 共用 OpenAPI 的字段、状态和示例；代码与契约不一致时，先说明具体字段、调用方和影响。
 2. 检查当前仓库、分支、工作区、已有代码和验证入口。保留现有改动。新任务基于最新 main 使用独立分支。已有同任务分支时继续使用。
 3. 简要说明本次会改哪些路径、依赖什么、要验证什么，然后完成当前明确授权的工作。遇到选型或跨团队阻塞，指出阻塞和对应负责人，先推进不受影响的部分。第五天前以能复跑主线为目标。完整产品的后续项留在需求跟踪中。
 

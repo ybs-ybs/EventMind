@@ -1,120 +1,66 @@
-# EventMind 共享接口
+# EventMind 一周版接口契约
 
-本文用于首次对齐。业务约束根据需求和系统设计整理。下文路径、字段、状态名称和 HTTP 映射是草案，接口提供者与使用者确认后再作为实现与验收契约。每个接口还需补齐字段是否必填、枚举、鉴权范围、失败副作用和成功/失败样例。选型确认后可将定稿整理为项目使用的机器可读契约。
+前端、后端和 mock 共同使用 [OpenAPI 3.1](openapi.json)。其中定义本周 16 个可调用接口的请求、响应、类型、必填项、枚举、权限、状态码及 JSON 示例。下文定义跨请求的业务行为和后端模块交接。接口变更由提供方与使用方同步评审，并一起更新契约、mock 和实现。
 
-本周先确认会话、异常上报、规划发起与查询、审批、任务与通知读取、任务反馈、已发布计划和签到。按一周计划先导入 V1，不依赖创建活动草稿、初始排程编辑、通用场地管理或第三方认证。演示时可由审批后发布流程创建一条预设引导任务，通用任务管理留给后续。
+## 给 A、B、C、D 的接口清单
 
-## 1. 数据口径
+路径统一以 `/api/v1` 开头。
 
-| 约定 | 草案 |
-| --- | --- |
-| 标识 | 外部标识使用字符串，如 `activityId`、`incidentId`、`planningJobId`、`candidateId`、`approvalId`。调用方将 ID 当作不透明值。 |
-| 版本 | 用 `basePlanVersionId`、`resourceSnapshotId`、`ruleVersionId` 表示候选依据，用 `publishedPlanVersionId` 表示已生效结果。 |
-| 时间与时段 | API 使用带时区偏移量的时间戳，前端按活动时区展示。占用区间建议起点包含、终点不包含，边界条件由 B 与 A、C 确认。 |
-| 权限 | 服务端从会话取得操作者和角色，并校验活动、资源、本人记录等范围。前端的角色和活动选择只作界面上下文。 |
-| 列表 | 同一接口明确排序、分页和筛选字段。事件列表优先高安全风险，其余顺序需确认；排序相同时保留稳定顺序。 |
-| 请求追踪 | 每个 HTTP 请求带可追踪的 `requestId`。上报、规划、候选、审批、发布及现场执行各有业务编号，可关联查询。 |
-| 响应 | 返回调用方所需的最少字段，角色视图明确可见字段。日志、响应和测试夹具使用脱敏或合成数据。 |
-
-### 错误示例
-
-```json
-{
-  "code": "PLAN_VERSION_CONFLICT",
-  "message": "当前计划已更新，请刷新候选或重新规划",
-  "requestId": "req-demo-08",
-  "details": {"expectedPlanVersionId": "plan-v1", "currentPlanVersionId": "plan-v2"}
-}
-```
-
-| 情况 | HTTP 草案 | 调用方动作 |
+| 提供方 | 方法及路径 | 可用角色 |
 | --- | --- | --- |
-| 请求数据无效 | 400 | 显示字段错误，保留可安全修改的输入 |
-| 会话不可用 | 401 | 重新登录后按原操作语义处理 |
-| 角色或活动范围不匹配 | 403 | 显示权限提示；受限资源的 403/404 策略由 B 统一 |
-| 资源不存在或按访问策略隐藏 | 404 | 刷新列表或提示不可访问 |
-| 计划版本冲突、重复键对应不同载荷 | 409 | 刷新数据、重新校验，或明确发起新的操作 |
-| 硬约束校验未通过 | 422 | 显示规则标识、规则版本、冲突字段和原因 |
-| 依赖服务当前不可用 | 503 | 提示稍后重试；后台规划已受理时从任务查询读取实际结果 |
+| B | `POST /auth/login` | 公开登录入口 |
+| B | `POST /auth/logout`、`GET /me`、`GET /activities` | 已登录演示角色 |
+| C | `POST /activities/{activityId}/incidents` | 场地管理员 |
+| C | `GET /activities/{activityId}/incidents` | 场地管理员、指挥负责人 |
+| C | `POST /activities/{activityId}/planning-jobs` | 指挥负责人 |
+| C | `GET /activities/{activityId}/planning-jobs/{jobId}` | 指挥负责人 |
+| C | `GET /activities/{activityId}/candidates/{candidateId}` | 指挥负责人 |
+| D | `POST /activities/{activityId}/approvals` | 指挥负责人 |
+| D | `GET /activities/{activityId}/published-plan`、`GET /me/notifications` | 已登录演示角色 |
+| D | `GET /me/tasks`、`POST /activities/{activityId}/tasks/{taskId}/feedback` | 工作人员本人 |
+| D | `POST /activities/{activityId}/check-ins` | 有资格的活动参与者 |
+| D | `GET /activities/{activityId}/check-ins/summary` | 指挥负责人 |
 
-## 2. 首轮浏览器 API 草案
+合成数据导入由 B 和 D 的启动脚本完成，包含 V1、资源占用和初始发布记录。活动草稿编辑、通用资源管理及第三方认证接口属于后续产品范围。
 
-路径以 `/api/v1` 为示例前缀。身份回调、任务指令、公告管理细节和场地状态操作在对应负责人评审后补全。
+## 通用协议
 
-| 场景 | 路径示例 | 提供者 → 使用者 | 最小交接信息 |
-| --- | --- | --- | --- |
-| 查询当前会话 | `GET /me` | B → A | 账号标识、角色、可访问的活动或资源范围 |
-| 创建活动草稿 | `POST /activities` | B → A | 名称、时段、预计人数、资源需求与优先级；返回活动编号、草稿状态和版本 |
-| 请求排程校验 | `POST /activities/{activityId}/schedule/check` | B → A | 草稿版本、时段及资源选择；返回冲突活动、资源、重叠时段和规则结果 |
-| 提交初始排程 | `POST /activities/{activityId}/schedule/submit` | B → A | 预期草稿版本，返回校验结果和有效日程版本；生效所需权限及流程由 B 确认 |
-| 维护场地状态 | `POST /venues/{venueId}/status-changes` | B → A | 状态、原因、时间和预期版本；返回资源状态版本及关联事件信息（如有） |
-| 上报异常 | `POST /activities/{activityId}/incidents` | C → A、D | 类型、描述、相关资源或任务；返回事件编号、风险状态和受理时间 |
-| 获取待处理事件 | `GET /activities/{activityId}/incidents` | C → A | 事件编号、风险、状态、受影响摘要、排序依据 |
-| 请求后台规划 | `POST /activities/{activityId}/planning-jobs` | C → A | 事件编号；服务端读取最新基线；返回任务编号与受理状态，HTTP 202 待确认 |
-| 获取规划结果 | `GET /activities/{activityId}/planning-jobs/{planningJobId}` | C → A | 阶段、状态、候选摘要、无解排除项或失败类型 |
-| 获取候选详情 | `GET /activities/{activityId}/candidates/{candidateId}` | C → A、D | 基线、资源与规则版本、差异、影响、排序解释、硬约束校验结果 |
-| 提交审批 | `POST /activities/{activityId}/approvals` | D → A | 候选编号、预期基线、决定、意见与重试键；返回审批编号、生效结果或冲突 |
-| 下达现场任务 | `POST /activities/{activityId}/tasks` | D → A | 当前生效版本、派单对象、时段与任务要求；返回新任务编号和派单结果 |
-| 查看和反馈任务 | `GET /me/tasks`、`POST /activities/{activityId}/tasks/{taskId}/feedback` | D → A | 派单与计划版本、负责人、状态和原任务关系；反馈带预期状态或版本 |
-| 读取站内通知和已发布安排 | `GET /me/notifications`、`GET /activities/{activityId}/published-plan` | D → A | 通知或现行版本、客观差异、时间、地点和公告；按用户可访问范围返回 |
-| 签到与查询汇总 | `POST /activities/{activityId}/check-ins`、`GET /activities/{activityId}/check-ins/summary` | D → A | 签到请求传二维码凭据，身份从会话获取；提供个人回执或授权后的汇总 |
+- **身份**。登录返回不透明的演示会话令牌。除登录外，请求发送 `Authorization: Bearer <accessToken>`。登录、`/me` 及注销由 B 实现；浏览器持有当前会话，收到 401 后清除会话并回登录页。演示账号由组内本地配置提供，OpenAPI 中的凭据都是占位值。
+- **授权**。每个接口先检查会话与角色，再检查活动、场地或本人记录的范围。无有效会话返回 401，角色或活动范围不匹配返回 403。允许访问活动但资源编号不存在、归属与路由活动不符或任务不属于本人时返回 404。列表只返回已授权数据。
+- **格式**。JSON 请求使用 `Content-Type: application/json`；成功体直接返回契约对象，集合使用 `{"items":[]}`。本周列表无分页。错误体固定为 `{code,message,requestId,details?}`。所有响应带 `X-Request-Id`，错误体的 `requestId` 与响应头一致。客户端根据 `code` 处理错误。
+- **时间和排序**。时间戳用 RFC 3339，按活动时区展示，资源占用使用包含起点、排除终点的区间。活动按 `startAt` 升序，事件和通知按提交时间降序，任务按当前状态分组后按 `taskId` 升序，同一排序值按实体 ID 升序。
+- **写入重试**。上报、规划、审批和任务反馈必须提供 `Idempotency-Key`。服务端按用户、操作、完整资源路径和键查找已成功请求，核对标准化后的 JSON。相同载荷重放相同的 HTTP 状态和业务结果，规划重放也返回原来的 `Location`。同键不同载荷返回 409；每次 HTTP 响应使用本次的请求追踪 ID。鉴权先于重放，业务写入和去重记录同事务提交。本周去重记录随演示数据持久化。签到依赖业务唯一键。
+- **状态码**。400 表示请求格式或缺字段，401 表示认证失败，403 表示权限不足，404 表示对象在当前访问范围内无法取得，409 要求区分版本冲突、已审批、任务状态冲突和幂等冲突，422 表示业务校验未通过，503 表示暂时无法处理。规划任务已经受理后，计算失败由查询接口用 200 和任务失败状态返回。
 
-参与者的已发布视图只读取生效数据。成员权限必须覆盖列表、详情和写入，路由中的 `activityId` 还须与目标对象的真实归属一致。
+## 一条完整调用链
 
-## 3. 后端模块交接
+1. A 使用 `POST /auth/login` 获取会话，用 `GET /activities` 获取有权操作的活动。所有角色都可以读取该活动的 `published-plan`。最初看到 V1。
+2. 场地管理员上报停用，只传 `description` 和 `occurredAt`。C 按活动当前计划找到主会场，在同一个事务写故障事件和由 B 更新的停用状态。停用操作对已经停用的同一场地不增加状态版本。B 按 `activityId + venueId` 检查场地管理权限。
+3. 指挥负责人以 `incidentId` 发起规划。C 在受理时绑定当前有效计划版本，返回 202 和 `Location`。A 每秒查询一次，终态停止轮询，前端可以在 30 秒后提示稍后继续查看。后端状态由 `QUEUED` 到 `RUNNING`，再到 `SUCCEEDED`、`NO_FEASIBLE_SOLUTION` 或 `FAILED`。只有成功状态有候选 ID，只有失败状态有 `failureCode`。前两种运行中状态的列表为空。基础计划改变后，旧任务可以返回 `STALE_BASELINE`，由负责人重新发起。
+4. A 按候选 ID 查询差异。候选含 `basePlanVersionId`、资源快照、规则版本及场地差异。D 接收候选 ID、`expectedPlanVersionId` 和决定，驳回时还要求 `comment`。批准返回 201 及发布编号；驳回返回 201 和审批编号，保持原计划。
+5. 批准时 D 与 B 在同一数据库事务中锁定或以等价的并发保护读取**候选、当前计划和相关资源占用**。若基线不符返回 `PLAN_VERSION_CONFLICT`，若候选已决定返回 `CANDIDATE_ALREADY_DECIDED`，若当前规则不通过返回 `RULE_VIOLATION`，详情中的 `violations` 列出 `ruleId`、`ruleVersionId`、`field`、`reason`。成功时记录决定、新有效版本、占用及发布记录，同时为预设引导员创建一条任务，并生成受影响人员的站内通知记录。事务提交后，门户、任务和通知才可读。按发布与接收者去重，任务按发布和任务种类去重。
+6. 工作人员读取本人任务，以 `expectedVersion` 将 `ASSIGNED` 改为 `ARRIVED`，成功后版本加一。仍在处理原动作时复用原键。版本过期返回 `TASK_VERSION_CONFLICT`，使用新键尝试非法状态转换返回 `INVALID_TASK_TRANSITION`。
+7. A 从扫码入口取得活动编号和二维码 token，登录后只把 token 放入签到 JSON。D 先校验角色、活动资格、token 和有效窗口，再按 `activityId + participantId` 做持久化唯一约束。首次签到返回 201 与 `alreadyCheckedIn:false`，合法重扫返回 200 与 `alreadyCheckedIn:true`，回执 ID 和时间相同。无效凭据返回 422 `INVALID_QR`，窗口关闭返回 422 `CHECK_IN_CLOSED`。指挥负责人读取有效记录汇总，重扫只计一人。
 
-| 交接 | 生产者 → 消费者 | 输入与输出 |
+## 后端模块接口
+
+下表为同进程服务签名，名字使用与框架对应的命名风格即可。持久化写入共享事务对象 `Tx`，由启动入口注入服务。公共 DTO 字段与 OpenAPI 一致，模块间可另带审计字段。
+
+| 提供 → 使用 | 调用及返回 | 责任边界 |
 | --- | --- | --- |
-| 授权 | B → C、D | 操作者、动作、活动和资源范围 → 允许或拒绝及审计上下文 |
-| 当前计划和快照 | B → C | 活动编号及相关资源范围 → 当前计划版本、占用、规则版本与场地/人员/设备状态 |
-| 硬约束校验 | B → C、D | 候选差异和校验范围 → 通过或失败、对应规则编号和版本、冲突字段、原因及资源占用 |
-| 执行任务摘要 | D → C | 当前版本或受影响人员 → 岗位要求、任务时段、当前派单和受影响范围 |
-| 候选读取 | C → D | 活动编号和候选编号 → 只读候选、基线版本、差异、依据和当前审批资格 |
-| 审批生效与发布 | B ↔ D | 审批上下文、候选与预计基线 → 审批结果、生效版本和发布记录，或可诊断的冲突 |
-| 发布后投递 | D 内部 | 发布记录编号、方案版本、对象和差异 → 按接收人去重的投递状态及失败可重试记录 |
+| B → C、D | `requireAccess(actorId, role, activityId, venueId?) -> ActorContext` | 提供已认证主体的角色和范围，场地管理还检查授权场地。 |
+| B → C | `markVenueUnavailable(tx, activityId, actorId) -> {venueId, resourceVersionId}` | 从事务内当前计划确定场地，原子更新状态。C 同事务登记事件。 |
+| B → C、D | `readPlanningSnapshot(tx, activityId) -> PlanningSnapshot` | 每份快照绑定当前生效计划和规则版本，供一致读取。D 在审批事务里读取最新快照。 |
+| B → C、D | `validateVenue(snapshot, proposal) -> {passed, violations}` | 提供同一确定性校验，C 用于候选筛选，D 在审批时复用。 |
+| C → D | `getCandidateForDecision(tx, activityId, candidateId) -> Candidate` | 返回待审候选及基线，按事务并发保护单次决定。 |
+| C → D | `recordCandidateDecision(tx, candidateId, expectedStatus, decision) -> Candidate` | D 在审批事务内把 `PENDING_REVIEW` 改为 `APPROVED` 或 `REJECTED`。更新冲突使审批事务失败，避免重复决定。 |
+| B → D | `activatePlan(tx, activityId, expectedPlanVersionId, proposal) -> {publishedPlanVersionId, version}` | B 复核当前计划、最新占用和规则，在同一事务提交前完成版本与占用写入。D 主持事务并写审批、发布、任务与通知。 |
+| D → C | 无本周运行时依赖 | 人员替补和任务摘要留到后续迭代。 |
 
-模块化单体内的交接可以使用服务方法。B 按 C-01 的固定候选和 D-01 的审批样例提供事务内生效能力，D 编排服务端审批事务及发布，双方首日确认调用签名、事务入口和冲突检查方式。候选审批状态来源在 C、D 间只定义一次，可由审批记录派生，或由协调后的同一事务更新。
+`PlanningSnapshot` 包含 `activityId, planVersionId, resourceSnapshotId, ruleVersionId, currentVenueId, startAt, endAt, expectedAttendees, venues, reservations`。其中 `venues[]` 包含 `venueId, name, capacity, available`；`reservations[]` 包含 `venueId, activityId, startAt, endAt`，只包含当前生效占用。 `proposal` 包含 `toVenueId, startAt, endAt`，本周固定保留原活动时段。规则检查场地启停、人数容量与交叠占用。首个符合条件的备选按 `venueId` 排序取出，其他已排除场地必须带理由。
 
-本周由 B-01 和 D-02 导入已有有效版本 V1、资源占用及对应发布记录。完整策划流程的首次发布入口、权限、触发方式和通知策略在后续评审中确认。
+## 前后端同时开工
 
-### 规划候选响应样例
-
-```json
-{
-  "incidentId": "incident-demo-01",
-  "planningJobId": "job-demo-01",
-  "status": "SUCCEEDED",
-  "candidates": [
-    {
-      "candidateId": "candidate-demo-01",
-      "status": "PENDING_REVIEW",
-      "basePlanVersionId": "plan-demo-v1",
-      "resourceSnapshotId": "snapshot-demo-02",
-      "ruleVersionId": "rules-demo-01",
-      "summary": "保持原开场时间，改用备用场地 B",
-      "changes": [{"field": "venueId", "before": "venue-main", "after": "venue-b"}],
-      "affectedActivityIds": ["activity-demo-01"],
-      "validation": {"passed": true, "violations": []}
-    }
-  ],
-  "excludedResources": [
-    {"resourceId": "venue-a", "reasonCode": "OCCUPIED", "reason": "与另一场活动的占用时段交叠"}
-  ],
-  "requestId": "req-demo-07"
-}
-```
-
-事件、任务、候选、审批和有效计划分别记录各自状态。规划任务可从排队转为执行中，再得到有候选、确定无解或失败结果。失败里区分模型超时、结构非法和服务异常。候选生成保持待审，审核驳回保留原计划，批准通过复核后产生有效版本。基线变化后返回过期冲突或按团队确认的流程复核。
-
-## 4. 审批、发布和签到的并发约定
-
-1. **审批**。D 先校验操作者及候选归属，再读取候选基线。批准时由 B 与 D 在同一个事务流程内复核现行版本、最新资源占用与最新规则，保护版本和占用写入的并发一致性。成功时写入审批结果、计划生效、占用和发布记录。驳回只保留审批及审计信息。请求失败无部分发布数据。
-2. **重试**。每个写接口明确需要请求幂等键、自然唯一键或状态前置条件。使用请求键时约定键作用域、有效期及重放响应。相同身份和目标下相同键、相同请求返回已有结果，相同键而内容不同返回冲突。新业务操作使用新的键。
-3. **发布和通知**。在提交成功之后读取发布记录。通知去重可以按发布记录与接收人定义。投递失败记录原因和重试状态，已投递的接收人保持可查询。派单与任务状态变更绑定有效计划及指令。
-4. **签到**。在同一有效签到窗口内校验身份、资格及二维码后，以 `activityId + participantId` 做持久化唯一约束。并发插入遇到已成功记录时读取原回执；非法请求按验证结果反馈。窗口结束后的结果查询由本人权限控制。压测须覆盖重试、越权和无效二维码。
-
-## 5. 契约变更步骤
-
-1. 提供方在 Issue 或 PR 标明接口、调用方、兼容影响、数据迁移、灰度或回滚顺序。
-2. 消费方核对字段意义、权限和至少一个正向及失败样例。兼容期间的旧字段语义和移除窗口写清楚。
-3. 接口、mock、用例和文档随变更更新。真实联调待完成时标记相应阻塞，合并前核对当前调用方的运行结果。
+- **A** 从 OpenAPI 的 `requestBody.content.application/json.examples` 和 `responses.*.content.application/json.examples` 取样例。共享的 `activity-demo-01`、`plan-v1`、`plan-v2`、`job-demo-01` 和 `candidate-demo-01` 贯穿同一场景。实现页面时可切换成功、等待、无解、驳回与重复签到的样例。
+- **B** 先跑登录、会话与活动查询，同时发布 `PlanningSnapshot` 的固定实现。**C** 可先调用固定快照实现候选，再切到真实读取。**D** 在 C 的候选尚未接通时用同一候选样例验证 B 的真实事务。
+- **联调** 先按契约对齐字段和返回码，再切换真实 API。任何新增字段、状态或变更行为都在同一 PR 更新 OpenAPI，并由 A 和对应后端负责人核对。
