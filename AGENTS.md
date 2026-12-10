@@ -3,6 +3,7 @@
 ## 任务和目录
 
 - 开始前阅读 [项目入口](README.md)、[开发手册](docs/development-guide.md)、[任务与验收](docs/backlog-and-acceptance.md)和[接口约定](contracts/README.md)。核对任务、所有权、已有实现和工作区状态。
+- 当周任务以一周计划为准。优先完成第 5 天可演示并可复验的换场链路。完整系统的功能边界供后续迭代使用。
 - A 负责 `frontend/`，B 负责 `backend/core/` 并协调 `backend/migrations/`，C 负责 `backend/planning/`，D 负责 `backend/operations/` 并协调 `tests/e2e/` 和 `deploy/`。
 - 使用基于 `main` 的任务分支，保留他人未提交改动。跨负责目录、共享契约、构建入口、迁移和全局依赖的变更在 Issue 或 PR 中与相关负责人对齐，记录兼容影响和验证计划。
 - 模块间通过公开接口，写入由数据主责负责。接口未就绪时用已对齐的合成样例做 mock，并明确标注替换点。选型与业务阈值以团队已确认的方案为准。
