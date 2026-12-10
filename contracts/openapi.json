@@ -1,0 +1,4669 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "EventMind 一周演示版 API",
+    "version": "1.0.0",
+    "description": "本周四人团队共用契约。接口文件定义类型、权限、状态和示例，业务细节见 contracts/README.md。"
+  },
+  "servers": [
+    {
+      "url": "/api/v1"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "B",
+      "description": "认证与核心后端"
+    },
+    {
+      "name": "C",
+      "description": "事件和规划"
+    },
+    {
+      "name": "D",
+      "description": "现场执行与发布"
+    }
+  ],
+  "paths": {
+    "/auth/login": {
+      "post": {
+        "operationId": "login",
+        "tags": [
+          "B"
+        ],
+        "summary": "用预置账号登录",
+        "x-roles": "PUBLIC",
+        "description": "用预置账号登录",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginInput"
+              },
+              "examples": {
+                "default": {
+                  "value": {
+                    "username": "demo-commander",
+                    "password": "example-only"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                },
+                "examples": {
+                  "default": {
+                    "value": {
+                      "accessToken": "example-not-a-real-token",
+                      "tokenType": "Bearer",
+                      "expiresAt": "2026-01-10T12:00:00Z",
+                      "user": {
+                        "userId": "user-demo-01",
+                        "displayName": "演示现场负责人",
+                        "role": "COMMANDER",
+                        "activityIds": [
+                          "activity-demo-01"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求不符合接口结构",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "INVALID_REQUEST": {
+                    "value": {
+                      "code": "INVALID_REQUEST",
+                      "message": "请求不符合接口结构",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "请登录",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "INVALID_CREDENTIALS": {
+                    "value": {
+                      "code": "INVALID_CREDENTIALS",
+                      "message": "账号或密码错误",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务暂不可用",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "value": {
+                      "code": "TEMPORARILY_UNAVAILABLE",
+                      "message": "服务暂不可用",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "operationId": "logout",
+        "tags": [
+          "B"
+        ],
+        "summary": "注销当前会话并使令牌失效",
+        "x-roles": [
+          "VENUE_MANAGER",
+          "COMMANDER",
+          "STAFF",
+          "PARTICIPANT"
+        ],
+        "description": "注销当前会话并使令牌失效",
+        "responses": {
+          "204": {
+            "description": "已注销",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求不符合接口结构",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "INVALID_REQUEST": {
+                    "value": {
+                      "code": "INVALID_REQUEST",
+                      "message": "请求不符合接口结构",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "请登录",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "UNAUTHENTICATED": {
+                    "value": {
+                      "code": "UNAUTHENTICATED",
+                      "message": "请登录",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "当前角色或活动权限不足",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "FORBIDDEN": {
+                    "value": {
+                      "code": "FORBIDDEN",
+                      "message": "当前角色或活动权限不足",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务暂不可用",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "value": {
+                      "code": "TEMPORARILY_UNAVAILABLE",
+                      "message": "服务暂不可用",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me": {
+      "get": {
+        "operationId": "getMe",
+        "tags": [
+          "B"
+        ],
+        "summary": "查询当前身份与活动访问范围",
+        "x-roles": [
+          "VENUE_MANAGER",
+          "COMMANDER",
+          "STAFF",
+          "PARTICIPANT"
+        ],
+        "description": "查询当前身份与活动访问范围",
+        "responses": {
+          "200": {
+            "description": "成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionUser"
+                },
+                "examples": {
+                  "default": {
+                    "value": {
+                      "userId": "user-demo-01",
+                      "displayName": "演示现场负责人",
+                      "role": "COMMANDER",
+                      "activityIds": [
+                        "activity-demo-01"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求不符合接口结构",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "INVALID_REQUEST": {
+                    "value": {
+                      "code": "INVALID_REQUEST",
+                      "message": "请求不符合接口结构",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "请登录",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "UNAUTHENTICATED": {
+                    "value": {
+                      "code": "UNAUTHENTICATED",
+                      "message": "请登录",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "当前角色或活动权限不足",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "FORBIDDEN": {
+                    "value": {
+                      "code": "FORBIDDEN",
+                      "message": "当前角色或活动权限不足",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务暂不可用",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "value": {
+                      "code": "TEMPORARILY_UNAVAILABLE",
+                      "message": "服务暂不可用",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/activities": {
+      "get": {
+        "operationId": "listActivities",
+        "tags": [
+          "B"
+        ],
+        "summary": "列出当前用户可访问的演示活动",
+        "x-roles": [
+          "VENUE_MANAGER",
+          "COMMANDER",
+          "STAFF",
+          "PARTICIPANT"
+        ],
+        "description": "列出当前用户可访问的演示活动",
+        "responses": {
+          "200": {
+            "description": "成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivityList"
+                },
+                "examples": {
+                  "default": {
+                    "value": {
+                      "items": [
+                        {
+                          "activityId": "activity-demo-01",
+                          "name": "校园晚会（演示）",
+                          "timeZone": "Asia/Hong_Kong",
+                          "startAt": "2026-01-10T11:00:00Z",
+                          "endAt": "2026-01-10T13:00:00Z",
+                          "expectedAttendees": 800
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求不符合接口结构",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "INVALID_REQUEST": {
+                    "value": {
+                      "code": "INVALID_REQUEST",
+                      "message": "请求不符合接口结构",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "请登录",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "UNAUTHENTICATED": {
+                    "value": {
+                      "code": "UNAUTHENTICATED",
+                      "message": "请登录",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "当前角色或活动权限不足",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "FORBIDDEN": {
+                    "value": {
+                      "code": "FORBIDDEN",
+                      "message": "当前角色或活动权限不足",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务暂不可用",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "value": {
+                      "code": "TEMPORARILY_UNAVAILABLE",
+                      "message": "服务暂不可用",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/activities/{activityId}/published-plan": {
+      "get": {
+        "operationId": "getPublishedPlan",
+        "tags": [
+          "D"
+        ],
+        "summary": "查询当前已发布计划",
+        "x-roles": [
+          "VENUE_MANAGER",
+          "COMMANDER",
+          "STAFF",
+          "PARTICIPANT"
+        ],
+        "description": "查询当前已发布计划",
+        "parameters": [
+          {
+            "name": "activityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishedPlan"
+                },
+                "examples": {
+                  "beforeApproval": {
+                    "value": {
+                      "activity": {
+                        "activityId": "activity-demo-01",
+                        "name": "校园晚会（演示）",
+                        "timeZone": "Asia/Hong_Kong",
+                        "startAt": "2026-01-10T11:00:00Z",
+                        "endAt": "2026-01-10T13:00:00Z",
+                        "expectedAttendees": 800
+                      },
+                      "planVersionId": "plan-v1",
+                      "version": 1,
+                      "venue": {
+                        "venueId": "venue-main",
+                        "name": "Main venue"
+                      },
+                      "publishedAt": "2026-01-09T08:00:00Z",
+                      "announcement": "Original venue"
+                    }
+                  },
+                  "afterApproval": {
+                    "value": {
+                      "activity": {
+                        "activityId": "activity-demo-01",
+                        "name": "校园晚会（演示）",
+                        "timeZone": "Asia/Hong_Kong",
+                        "startAt": "2026-01-10T11:00:00Z",
+                        "endAt": "2026-01-10T13:00:00Z",
+                        "expectedAttendees": 800
+                      },
+                      "planVersionId": "plan-v2",
+                      "version": 2,
+                      "venue": {
+                        "venueId": "venue-b",
+                        "name": "备用场地 B"
+                      },
+                      "publishedAt": "2026-01-10T10:40:00Z",
+                      "announcement": "地点改为备用场地 B，开场时间保持不变"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求不符合接口结构",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "INVALID_REQUEST": {
+                    "value": {
+                      "code": "INVALID_REQUEST",
+                      "message": "请求不符合接口结构",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "请登录",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "UNAUTHENTICATED": {
+                    "value": {
+                      "code": "UNAUTHENTICATED",
+                      "message": "请登录",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "当前角色或活动权限不足",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "FORBIDDEN": {
+                    "value": {
+                      "code": "FORBIDDEN",
+                      "message": "当前角色或活动权限不足",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "对象不存在或与当前活动不匹配",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "NOT_FOUND": {
+                    "value": {
+                      "code": "NOT_FOUND",
+                      "message": "对象不存在或与当前活动不匹配",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务暂不可用",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "value": {
+                      "code": "TEMPORARILY_UNAVAILABLE",
+                      "message": "服务暂不可用",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/activities/{activityId}/incidents": {
+      "post": {
+        "operationId": "reportVenueIncident",
+        "tags": [
+          "C"
+        ],
+        "summary": "上报当前主会场停用",
+        "x-roles": [
+          "VENUE_MANAGER"
+        ],
+        "description": "服务端从当前生效计划取得场地编号，在同一事务中登记事件并调用 B 的停用服务。同键重放不产生第二个事件或状态版本。",
+        "parameters": [
+          {
+            "name": "activityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._-]{8,128}$"
+            },
+            "example": "demo-request-001"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IncidentInput"
+              },
+              "examples": {
+                "default": {
+                  "value": {
+                    "description": "主会场停止使用",
+                    "occurredAt": "2026-01-10T10:30:00Z"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "已创建",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Incident"
+                },
+                "examples": {
+                  "default": {
+                    "value": {
+                      "incidentId": "incident-demo-01",
+                      "activityId": "activity-demo-01",
+                      "type": "VENUE_UNAVAILABLE",
+                      "venueId": "venue-main",
+                      "description": "主会场停止使用",
+                      "occurredAt": "2026-01-10T10:30:00Z",
+                      "reportedAt": "2026-01-10T10:31:00Z",
+                      "reportedBy": "user-venue"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求不符合接口结构",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "INVALID_REQUEST": {
+                    "value": {
+                      "code": "INVALID_REQUEST",
+                      "message": "请求不符合接口结构",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "请登录",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "UNAUTHENTICATED": {
+                    "value": {
+                      "code": "UNAUTHENTICATED",
+                      "message": "请登录",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "当前角色或活动权限不足",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "FORBIDDEN": {
+                    "value": {
+                      "code": "FORBIDDEN",
+                      "message": "当前角色或活动权限不足",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "对象不存在或与当前活动不匹配",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "NOT_FOUND": {
+                    "value": {
+                      "code": "NOT_FOUND",
+                      "message": "对象不存在或与当前活动不匹配",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "同一请求键对应不同请求内容",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "IDEMPOTENCY_CONFLICT": {
+                    "value": {
+                      "code": "IDEMPOTENCY_CONFLICT",
+                      "message": "同一请求键对应不同请求内容",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务暂不可用",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "value": {
+                      "code": "TEMPORARILY_UNAVAILABLE",
+                      "message": "服务暂不可用",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "listIncidents",
+        "tags": [
+          "C"
+        ],
+        "summary": "列出该活动异常",
+        "x-roles": [
+          "VENUE_MANAGER",
+          "COMMANDER"
+        ],
+        "description": "列出该活动异常",
+        "parameters": [
+          {
+            "name": "activityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentList"
+                },
+                "examples": {
+                  "default": {
+                    "value": {
+                      "items": [
+                        {
+                          "incidentId": "incident-demo-01",
+                          "activityId": "activity-demo-01",
+                          "type": "VENUE_UNAVAILABLE",
+                          "venueId": "venue-main",
+                          "description": "主会场停止使用",
+                          "occurredAt": "2026-01-10T10:30:00Z",
+                          "reportedAt": "2026-01-10T10:31:00Z",
+                          "reportedBy": "user-venue"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求不符合接口结构",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "INVALID_REQUEST": {
+                    "value": {
+                      "code": "INVALID_REQUEST",
+                      "message": "请求不符合接口结构",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "请登录",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "UNAUTHENTICATED": {
+                    "value": {
+                      "code": "UNAUTHENTICATED",
+                      "message": "请登录",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "当前角色或活动权限不足",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "FORBIDDEN": {
+                    "value": {
+                      "code": "FORBIDDEN",
+                      "message": "当前角色或活动权限不足",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "对象不存在或与当前活动不匹配",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "NOT_FOUND": {
+                    "value": {
+                      "code": "NOT_FOUND",
+                      "message": "对象不存在或与当前活动不匹配",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务暂不可用",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "value": {
+                      "code": "TEMPORARILY_UNAVAILABLE",
+                      "message": "服务暂不可用",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/activities/{activityId}/planning-jobs": {
+      "post": {
+        "operationId": "createPlanningJob",
+        "tags": [
+          "C"
+        ],
+        "summary": "异步受理一次换场规划",
+        "x-roles": [
+          "COMMANDER"
+        ],
+        "description": "异步受理一次换场规划",
+        "parameters": [
+          {
+            "name": "activityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._-]{8,128}$"
+            },
+            "example": "demo-request-001"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JobInput"
+              },
+              "examples": {
+                "default": {
+                  "value": {
+                    "incidentId": "incident-demo-01"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "已受理",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              },
+              "Location": {
+                "description": "规划任务的查询路径",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "/api/v1/activities/activity-demo-01/planning-jobs/job-demo-01"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobAccepted"
+                },
+                "examples": {
+                  "default": {
+                    "value": {
+                      "jobId": "job-demo-01",
+                      "incidentId": "incident-demo-01",
+                      "basePlanVersionId": "plan-v1",
+                      "status": "QUEUED"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求不符合接口结构",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "INVALID_REQUEST": {
+                    "value": {
+                      "code": "INVALID_REQUEST",
+                      "message": "请求不符合接口结构",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "请登录",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "UNAUTHENTICATED": {
+                    "value": {
+                      "code": "UNAUTHENTICATED",
+                      "message": "请登录",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "当前角色或活动权限不足",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "FORBIDDEN": {
+                    "value": {
+                      "code": "FORBIDDEN",
+                      "message": "当前角色或活动权限不足",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "对象不存在或与当前活动不匹配",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "NOT_FOUND": {
+                    "value": {
+                      "code": "NOT_FOUND",
+                      "message": "对象不存在或与当前活动不匹配",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "同一请求键对应不同请求内容",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "IDEMPOTENCY_CONFLICT": {
+                    "value": {
+                      "code": "IDEMPOTENCY_CONFLICT",
+                      "message": "同一请求键对应不同请求内容",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务暂不可用",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "value": {
+                      "code": "TEMPORARILY_UNAVAILABLE",
+                      "message": "服务暂不可用",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/activities/{activityId}/planning-jobs/{jobId}": {
+      "get": {
+        "operationId": "getPlanningJob",
+        "tags": [
+          "C"
+        ],
+        "summary": "查询规划任务的当前结果",
+        "x-roles": [
+          "COMMANDER"
+        ],
+        "description": "查询规划任务的当前结果",
+        "parameters": [
+          {
+            "name": "activityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          {
+            "name": "jobId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                },
+                "examples": {
+                  "success": {
+                    "value": {
+                      "jobId": "job-demo-01",
+                      "activityId": "activity-demo-01",
+                      "incidentId": "incident-demo-01",
+                      "basePlanVersionId": "plan-v1",
+                      "status": "SUCCEEDED",
+                      "candidateIds": [
+                        "candidate-demo-01"
+                      ],
+                      "excludedVenues": [
+                        {
+                          "venueId": "venue-a",
+                          "reason": "OCCUPIED",
+                          "message": "已有活动占用该时段"
+                        }
+                      ]
+                    }
+                  },
+                  "pending": {
+                    "value": {
+                      "jobId": "job-demo-01",
+                      "activityId": "activity-demo-01",
+                      "incidentId": "incident-demo-01",
+                      "basePlanVersionId": "plan-v1",
+                      "status": "RUNNING",
+                      "candidateIds": [],
+                      "excludedVenues": []
+                    }
+                  },
+                  "noFeasible": {
+                    "value": {
+                      "jobId": "job-demo-01",
+                      "activityId": "activity-demo-01",
+                      "incidentId": "incident-demo-01",
+                      "basePlanVersionId": "plan-v1",
+                      "status": "NO_FEASIBLE_SOLUTION",
+                      "candidateIds": [],
+                      "excludedVenues": [
+                        {
+                          "venueId": "venue-a",
+                          "reason": "OCCUPIED",
+                          "message": "已有活动占用该时段"
+                        },
+                        {
+                          "venueId": "venue-b",
+                          "reason": "UNAVAILABLE",
+                          "message": "场地已停用"
+                        }
+                      ]
+                    }
+                  },
+                  "failed": {
+                    "value": {
+                      "jobId": "job-demo-01",
+                      "activityId": "activity-demo-01",
+                      "incidentId": "incident-demo-01",
+                      "basePlanVersionId": "plan-v1",
+                      "status": "FAILED",
+                      "candidateIds": [],
+                      "excludedVenues": [],
+                      "failureCode": "PLANNING_FAILED"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求不符合接口结构",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "INVALID_REQUEST": {
+                    "value": {
+                      "code": "INVALID_REQUEST",
+                      "message": "请求不符合接口结构",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "请登录",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "UNAUTHENTICATED": {
+                    "value": {
+                      "code": "UNAUTHENTICATED",
+                      "message": "请登录",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "当前角色或活动权限不足",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "FORBIDDEN": {
+                    "value": {
+                      "code": "FORBIDDEN",
+                      "message": "当前角色或活动权限不足",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "对象不存在或与当前活动不匹配",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "NOT_FOUND": {
+                    "value": {
+                      "code": "NOT_FOUND",
+                      "message": "对象不存在或与当前活动不匹配",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务暂不可用",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "value": {
+                      "code": "TEMPORARILY_UNAVAILABLE",
+                      "message": "服务暂不可用",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/activities/{activityId}/candidates/{candidateId}": {
+      "get": {
+        "operationId": "getCandidate",
+        "tags": [
+          "C"
+        ],
+        "summary": "查看待审候选的场地差异及依据",
+        "x-roles": [
+          "COMMANDER"
+        ],
+        "description": "查看待审候选的场地差异及依据",
+        "parameters": [
+          {
+            "name": "activityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          {
+            "name": "candidateId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Candidate"
+                },
+                "examples": {
+                  "default": {
+                    "value": {
+                      "candidateId": "candidate-demo-01",
+                      "activityId": "activity-demo-01",
+                      "jobId": "job-demo-01",
+                      "basePlanVersionId": "plan-v1",
+                      "resourceSnapshotId": "snapshot-demo-02",
+                      "ruleVersionId": "rules-v1",
+                      "status": "PENDING_REVIEW",
+                      "fromVenueId": "venue-main",
+                      "toVenueId": "venue-b",
+                      "toVenueName": "备用场地 B",
+                      "startAt": "2026-01-10T11:00:00Z",
+                      "endAt": "2026-01-10T13:00:00Z",
+                      "expectedAttendees": 800,
+                      "venueCapacity": 1000,
+                      "reason": "容量满足且时段无冲突"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求不符合接口结构",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "INVALID_REQUEST": {
+                    "value": {
+                      "code": "INVALID_REQUEST",
+                      "message": "请求不符合接口结构",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "请登录",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "UNAUTHENTICATED": {
+                    "value": {
+                      "code": "UNAUTHENTICATED",
+                      "message": "请登录",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "当前角色或活动权限不足",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "FORBIDDEN": {
+                    "value": {
+                      "code": "FORBIDDEN",
+                      "message": "当前角色或活动权限不足",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "对象不存在或与当前活动不匹配",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "NOT_FOUND": {
+                    "value": {
+                      "code": "NOT_FOUND",
+                      "message": "对象不存在或与当前活动不匹配",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务暂不可用",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "value": {
+                      "code": "TEMPORARILY_UNAVAILABLE",
+                      "message": "服务暂不可用",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/activities/{activityId}/approvals": {
+      "post": {
+        "operationId": "submitApproval",
+        "tags": [
+          "D"
+        ],
+        "summary": "批准或驳回一个候选",
+        "x-roles": [
+          "COMMANDER"
+        ],
+        "description": "批准或驳回一个候选",
+        "parameters": [
+          {
+            "name": "activityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._-]{8,128}$"
+            },
+            "example": "demo-request-001"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApprovalInput"
+              },
+              "examples": {
+                "default": {
+                  "value": {
+                    "candidateId": "candidate-demo-01",
+                    "expectedPlanVersionId": "plan-v1",
+                    "decision": "APPROVE"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "已创建",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Approval"
+                },
+                "examples": {
+                  "approved": {
+                    "value": {
+                      "approvalId": "approval-demo-01",
+                      "candidateId": "candidate-demo-01",
+                      "decision": "APPROVE",
+                      "decidedAt": "2026-01-10T10:40:00Z",
+                      "publishedPlanVersionId": "plan-v2",
+                      "publicationId": "publication-demo-01"
+                    }
+                  },
+                  "rejected": {
+                    "value": {
+                      "approvalId": "approval-demo-02",
+                      "candidateId": "candidate-demo-01",
+                      "decision": "REJECT",
+                      "decidedAt": "2026-01-10T10:40:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求不符合接口结构",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "INVALID_REQUEST": {
+                    "value": {
+                      "code": "INVALID_REQUEST",
+                      "message": "请求不符合接口结构",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "请登录",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "UNAUTHENTICATED": {
+                    "value": {
+                      "code": "UNAUTHENTICATED",
+                      "message": "请登录",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "当前角色或活动权限不足",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "FORBIDDEN": {
+                    "value": {
+                      "code": "FORBIDDEN",
+                      "message": "当前角色或活动权限不足",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "对象不存在或与当前活动不匹配",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "NOT_FOUND": {
+                    "value": {
+                      "code": "NOT_FOUND",
+                      "message": "对象不存在或与当前活动不匹配",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "同一请求键对应不同请求内容",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "IDEMPOTENCY_CONFLICT": {
+                    "value": {
+                      "code": "IDEMPOTENCY_CONFLICT",
+                      "message": "同一请求键对应不同请求内容",
+                      "requestId": "req-demo-error"
+                    }
+                  },
+                  "PLAN_VERSION_CONFLICT": {
+                    "value": {
+                      "code": "PLAN_VERSION_CONFLICT",
+                      "message": "计划版本已变更",
+                      "requestId": "req-demo-error",
+                      "details": {
+                        "expectedPlanVersionId": "plan-v1",
+                        "currentPlanVersionId": "plan-v2"
+                      }
+                    }
+                  },
+                  "CANDIDATE_ALREADY_DECIDED": {
+                    "value": {
+                      "code": "CANDIDATE_ALREADY_DECIDED",
+                      "message": "候选已处理",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "业务校验未通过",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "RULE_VIOLATION": {
+                    "value": {
+                      "code": "RULE_VIOLATION",
+                      "message": "场地占用冲突",
+                      "requestId": "req-demo-error",
+                      "details": {
+                        "violations": [
+                          {
+                            "ruleId": "NO_OVERLAP",
+                            "ruleVersionId": "rules-v1",
+                            "field": "toVenueId",
+                            "reason": "时段已占用"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务暂不可用",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "value": {
+                      "code": "TEMPORARILY_UNAVAILABLE",
+                      "message": "服务暂不可用",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/tasks": {
+      "get": {
+        "operationId": "listMyTasks",
+        "tags": [
+          "D"
+        ],
+        "summary": "查询本人当前任务",
+        "x-roles": [
+          "STAFF"
+        ],
+        "description": "查询本人当前任务",
+        "responses": {
+          "200": {
+            "description": "成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskList"
+                },
+                "examples": {
+                  "default": {
+                    "value": {
+                      "items": [
+                        {
+                          "taskId": "task-demo-01",
+                          "activityId": "activity-demo-01",
+                          "planVersionId": "plan-v2",
+                          "venueId": "venue-b",
+                          "title": "到备用场地 B 引导入场",
+                          "status": "ASSIGNED",
+                          "version": 1
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求不符合接口结构",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "INVALID_REQUEST": {
+                    "value": {
+                      "code": "INVALID_REQUEST",
+                      "message": "请求不符合接口结构",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "请登录",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "UNAUTHENTICATED": {
+                    "value": {
+                      "code": "UNAUTHENTICATED",
+                      "message": "请登录",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "当前角色或活动权限不足",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "FORBIDDEN": {
+                    "value": {
+                      "code": "FORBIDDEN",
+                      "message": "当前角色或活动权限不足",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务暂不可用",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "value": {
+                      "code": "TEMPORARILY_UNAVAILABLE",
+                      "message": "服务暂不可用",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/activities/{activityId}/tasks/{taskId}/feedback": {
+      "post": {
+        "operationId": "submitTaskFeedback",
+        "tags": [
+          "D"
+        ],
+        "summary": "反馈本人任务已到岗",
+        "x-roles": [
+          "STAFF"
+        ],
+        "description": "反馈本人任务已到岗",
+        "parameters": [
+          {
+            "name": "activityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          {
+            "name": "taskId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._-]{8,128}$"
+            },
+            "example": "demo-request-001"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackInput"
+              },
+              "examples": {
+                "default": {
+                  "value": {
+                    "status": "ARRIVED",
+                    "expectedVersion": 1,
+                    "note": "已到岗"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Task"
+                },
+                "examples": {
+                  "updated": {
+                    "value": {
+                      "taskId": "task-demo-01",
+                      "activityId": "activity-demo-01",
+                      "planVersionId": "plan-v2",
+                      "venueId": "venue-b",
+                      "title": "到备用场地 B 引导入场",
+                      "status": "ARRIVED",
+                      "version": 2
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求不符合接口结构",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "INVALID_REQUEST": {
+                    "value": {
+                      "code": "INVALID_REQUEST",
+                      "message": "请求不符合接口结构",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "请登录",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "UNAUTHENTICATED": {
+                    "value": {
+                      "code": "UNAUTHENTICATED",
+                      "message": "请登录",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "当前角色或活动权限不足",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "FORBIDDEN": {
+                    "value": {
+                      "code": "FORBIDDEN",
+                      "message": "当前角色或活动权限不足",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "对象不存在或与当前活动不匹配",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "NOT_FOUND": {
+                    "value": {
+                      "code": "NOT_FOUND",
+                      "message": "对象不存在或与当前活动不匹配",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "同一请求键对应不同请求内容",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "IDEMPOTENCY_CONFLICT": {
+                    "value": {
+                      "code": "IDEMPOTENCY_CONFLICT",
+                      "message": "同一请求键对应不同请求内容",
+                      "requestId": "req-demo-error"
+                    }
+                  },
+                  "TASK_VERSION_CONFLICT": {
+                    "value": {
+                      "code": "TASK_VERSION_CONFLICT",
+                      "message": "请刷新任务后重试",
+                      "requestId": "req-demo-error"
+                    }
+                  },
+                  "INVALID_TASK_TRANSITION": {
+                    "value": {
+                      "code": "INVALID_TASK_TRANSITION",
+                      "message": "任务当前不能执行此状态变更",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务暂不可用",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "value": {
+                      "code": "TEMPORARILY_UNAVAILABLE",
+                      "message": "服务暂不可用",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/notifications": {
+      "get": {
+        "operationId": "listMyNotifications",
+        "tags": [
+          "D"
+        ],
+        "summary": "查询本人可见的站内通知",
+        "x-roles": [
+          "VENUE_MANAGER",
+          "COMMANDER",
+          "STAFF",
+          "PARTICIPANT"
+        ],
+        "description": "查询本人可见的站内通知",
+        "responses": {
+          "200": {
+            "description": "成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationList"
+                },
+                "examples": {
+                  "default": {
+                    "value": {
+                      "items": [
+                        {
+                          "notificationId": "notification-demo-01",
+                          "activityId": "activity-demo-01",
+                          "publicationId": "publication-demo-01",
+                          "planVersionId": "plan-v2",
+                          "message": "请前往备用场地 B",
+                          "createdAt": "2026-01-10T10:40:00Z"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求不符合接口结构",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "INVALID_REQUEST": {
+                    "value": {
+                      "code": "INVALID_REQUEST",
+                      "message": "请求不符合接口结构",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "请登录",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "UNAUTHENTICATED": {
+                    "value": {
+                      "code": "UNAUTHENTICATED",
+                      "message": "请登录",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "当前角色或活动权限不足",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "FORBIDDEN": {
+                    "value": {
+                      "code": "FORBIDDEN",
+                      "message": "当前角色或活动权限不足",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务暂不可用",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "value": {
+                      "code": "TEMPORARILY_UNAVAILABLE",
+                      "message": "服务暂不可用",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/activities/{activityId}/check-ins": {
+      "post": {
+        "operationId": "checkIn",
+        "tags": [
+          "D"
+        ],
+        "summary": "验证二维码并创建本人签到",
+        "x-roles": [
+          "PARTICIPANT"
+        ],
+        "description": "验证二维码并创建本人签到",
+        "parameters": [
+          {
+            "name": "activityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckInInput"
+              },
+              "examples": {
+                "default": {
+                  "value": {
+                    "qrToken": "example-qr-token-not-valid"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckIn"
+                },
+                "examples": {
+                  "duplicate": {
+                    "value": {
+                      "checkInId": "check-in-demo-01",
+                      "activityId": "activity-demo-01",
+                      "checkedInAt": "2026-01-10T11:00:00Z",
+                      "status": "CHECKED_IN",
+                      "alreadyCheckedIn": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "已创建",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckIn"
+                },
+                "examples": {
+                  "default": {
+                    "value": {
+                      "checkInId": "check-in-demo-01",
+                      "activityId": "activity-demo-01",
+                      "checkedInAt": "2026-01-10T11:00:00Z",
+                      "status": "CHECKED_IN",
+                      "alreadyCheckedIn": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求不符合接口结构",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "INVALID_REQUEST": {
+                    "value": {
+                      "code": "INVALID_REQUEST",
+                      "message": "请求不符合接口结构",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "请登录",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "UNAUTHENTICATED": {
+                    "value": {
+                      "code": "UNAUTHENTICATED",
+                      "message": "请登录",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "当前角色或活动权限不足",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "FORBIDDEN": {
+                    "value": {
+                      "code": "FORBIDDEN",
+                      "message": "当前角色或活动权限不足",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "对象不存在或与当前活动不匹配",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "NOT_FOUND": {
+                    "value": {
+                      "code": "NOT_FOUND",
+                      "message": "对象不存在或与当前活动不匹配",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "业务校验未通过",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "CHECK_IN_CLOSED": {
+                    "value": {
+                      "code": "CHECK_IN_CLOSED",
+                      "message": "当前不在签到窗口",
+                      "requestId": "req-demo-error"
+                    }
+                  },
+                  "INVALID_QR": {
+                    "value": {
+                      "code": "INVALID_QR",
+                      "message": "签到凭据无效",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务暂不可用",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "value": {
+                      "code": "TEMPORARILY_UNAVAILABLE",
+                      "message": "服务暂不可用",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/activities/{activityId}/check-ins/summary": {
+      "get": {
+        "operationId": "getCheckInSummary",
+        "tags": [
+          "D"
+        ],
+        "summary": "查询该活动有效签到人数",
+        "x-roles": [
+          "COMMANDER"
+        ],
+        "description": "查询该活动有效签到人数",
+        "parameters": [
+          {
+            "name": "activityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckInSummary"
+                },
+                "examples": {
+                  "default": {
+                    "value": {
+                      "activityId": "activity-demo-01",
+                      "checkedInCount": 1
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求不符合接口结构",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "INVALID_REQUEST": {
+                    "value": {
+                      "code": "INVALID_REQUEST",
+                      "message": "请求不符合接口结构",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "请登录",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "UNAUTHENTICATED": {
+                    "value": {
+                      "code": "UNAUTHENTICATED",
+                      "message": "请登录",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "当前角色或活动权限不足",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "FORBIDDEN": {
+                    "value": {
+                      "code": "FORBIDDEN",
+                      "message": "当前角色或活动权限不足",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "对象不存在或与当前活动不匹配",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "NOT_FOUND": {
+                    "value": {
+                      "code": "NOT_FOUND",
+                      "message": "对象不存在或与当前活动不匹配",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务暂不可用",
+            "headers": {
+              "X-Request-Id": {
+                "description": "服务端为每次 HTTP 响应生成的追踪编号，对应错误体 requestId",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "value": {
+                      "code": "TEMPORARILY_UNAVAILABLE",
+                      "message": "服务暂不可用",
+                      "requestId": "req-demo-error"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "演示会话用不透明令牌，请求头 Authorization: Bearer <accessToken>"
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "message",
+          "requestId"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "INVALID_REQUEST",
+              "INVALID_CREDENTIALS",
+              "UNAUTHENTICATED",
+              "FORBIDDEN",
+              "NOT_FOUND",
+              "IDEMPOTENCY_CONFLICT",
+              "PLAN_VERSION_CONFLICT",
+              "CANDIDATE_ALREADY_DECIDED",
+              "TASK_VERSION_CONFLICT",
+              "INVALID_TASK_TRANSITION",
+              "RULE_VIOLATION",
+              "CHECK_IN_CLOSED",
+              "INVALID_QR",
+              "TEMPORARILY_UNAVAILABLE"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "details": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
+      },
+      "LoginInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "username",
+          "password"
+        ],
+        "properties": {
+          "username": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        }
+      },
+      "SessionUser": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "userId",
+          "displayName",
+          "role",
+          "activityIds"
+        ],
+        "properties": {
+          "userId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "VENUE_MANAGER",
+              "COMMANDER",
+              "STAFF",
+              "PARTICIPANT"
+            ]
+          },
+          "activityIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        }
+      },
+      "Session": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "accessToken",
+          "tokenType",
+          "expiresAt",
+          "user"
+        ],
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          },
+          "tokenType": {
+            "type": "string",
+            "enum": [
+              "Bearer"
+            ]
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "user": {
+            "$ref": "#/components/schemas/SessionUser"
+          }
+        }
+      },
+      "Activity": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "activityId",
+          "name",
+          "timeZone",
+          "startAt",
+          "endAt",
+          "expectedAttendees"
+        ],
+        "properties": {
+          "activityId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "timeZone": {
+            "type": "string",
+            "example": "Asia/Hong_Kong"
+          },
+          "startAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expectedAttendees": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "PublishedPlan": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "activity",
+          "planVersionId",
+          "version",
+          "venue",
+          "publishedAt",
+          "announcement"
+        ],
+        "properties": {
+          "activity": {
+            "$ref": "#/components/schemas/Activity"
+          },
+          "planVersionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "venue": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "venueId",
+              "name"
+            ],
+            "properties": {
+              "venueId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              }
+            }
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "announcement": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        }
+      },
+      "IncidentInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "description",
+          "occurredAt"
+        ],
+        "properties": {
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Incident": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "incidentId",
+          "activityId",
+          "type",
+          "venueId",
+          "description",
+          "occurredAt",
+          "reportedAt",
+          "reportedBy"
+        ],
+        "properties": {
+          "incidentId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "activityId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "VENUE_UNAVAILABLE"
+            ]
+          },
+          "venueId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reportedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reportedBy": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        }
+      },
+      "JobInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "incidentId"
+        ],
+        "properties": {
+          "incidentId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        }
+      },
+      "JobAccepted": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "jobId",
+          "incidentId",
+          "basePlanVersionId",
+          "status"
+        ],
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "incidentId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "basePlanVersionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "QUEUED"
+            ]
+          }
+        }
+      },
+      "ExcludedVenue": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "venueId",
+          "reason",
+          "message"
+        ],
+        "properties": {
+          "venueId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "UNAVAILABLE",
+              "OCCUPIED",
+              "CAPACITY_TOO_SMALL"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        }
+      },
+      "Job": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "jobId",
+          "activityId",
+          "incidentId",
+          "basePlanVersionId",
+          "status",
+          "candidateIds",
+          "excludedVenues"
+        ],
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "activityId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "incidentId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "basePlanVersionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "QUEUED",
+              "RUNNING",
+              "SUCCEEDED",
+              "NO_FEASIBLE_SOLUTION",
+              "FAILED"
+            ]
+          },
+          "candidateIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "excludedVenues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExcludedVenue"
+            }
+          },
+          "failureCode": {
+            "type": "string",
+            "enum": [
+              "PLANNING_FAILED",
+              "STALE_BASELINE"
+            ]
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "FAILED"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "failureCode"
+              ]
+            },
+            "else": {
+              "not": {
+                "required": [
+                  "failureCode"
+                ]
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "SUCCEEDED"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "candidateIds": {
+                  "minItems": 1
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "candidateIds": {
+                  "maxItems": 0
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "enum": [
+                    "QUEUED",
+                    "RUNNING"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "excludedVenues": {
+                  "maxItems": 0
+                }
+              }
+            }
+          }
+        ]
+      },
+      "Candidate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "candidateId",
+          "activityId",
+          "jobId",
+          "basePlanVersionId",
+          "resourceSnapshotId",
+          "ruleVersionId",
+          "status",
+          "fromVenueId",
+          "toVenueId",
+          "toVenueName",
+          "startAt",
+          "endAt",
+          "expectedAttendees",
+          "venueCapacity",
+          "reason"
+        ],
+        "properties": {
+          "candidateId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "activityId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "jobId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "basePlanVersionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "resourceSnapshotId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "ruleVersionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING_REVIEW",
+              "APPROVED",
+              "REJECTED"
+            ]
+          },
+          "fromVenueId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "toVenueId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "toVenueName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "startAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expectedAttendees": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "venueCapacity": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        }
+      },
+      "ApprovalInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "candidateId",
+          "expectedPlanVersionId",
+          "decision"
+        ],
+        "properties": {
+          "candidateId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "expectedPlanVersionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "APPROVE",
+              "REJECT"
+            ]
+          },
+          "comment": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "decision": {
+                  "const": "REJECT"
+                }
+              },
+              "required": [
+                "decision"
+              ]
+            },
+            "then": {
+              "required": [
+                "comment"
+              ]
+            }
+          }
+        ]
+      },
+      "Approval": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "approvalId",
+          "candidateId",
+          "decision",
+          "decidedAt"
+        ],
+        "properties": {
+          "approvalId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "candidateId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "APPROVE",
+              "REJECT"
+            ]
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "publishedPlanVersionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "publicationId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "decision": {
+                  "const": "APPROVE"
+                }
+              },
+              "required": [
+                "decision"
+              ]
+            },
+            "then": {
+              "required": [
+                "publishedPlanVersionId",
+                "publicationId"
+              ]
+            },
+            "else": {
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "publishedPlanVersionId"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "publicationId"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "Task": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "taskId",
+          "activityId",
+          "planVersionId",
+          "venueId",
+          "title",
+          "status",
+          "version"
+        ],
+        "properties": {
+          "taskId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "activityId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "planVersionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "venueId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ASSIGNED",
+              "ARRIVED"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "FeedbackInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "status",
+          "expectedVersion"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ARRIVED"
+            ]
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        }
+      },
+      "Notification": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "notificationId",
+          "activityId",
+          "publicationId",
+          "planVersionId",
+          "message",
+          "createdAt"
+        ],
+        "properties": {
+          "notificationId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "activityId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "publicationId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "planVersionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CheckInInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "qrToken"
+        ],
+        "properties": {
+          "qrToken": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          }
+        }
+      },
+      "CheckIn": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "checkInId",
+          "activityId",
+          "checkedInAt",
+          "status",
+          "alreadyCheckedIn"
+        ],
+        "properties": {
+          "checkInId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "activityId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "checkedInAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "CHECKED_IN"
+            ]
+          },
+          "alreadyCheckedIn": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CheckInSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "activityId",
+          "checkedInCount"
+        ],
+        "properties": {
+          "activityId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "checkedInCount": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "ActivityList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Activity"
+            }
+          }
+        }
+      },
+      "IncidentList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Incident"
+            }
+          }
+        }
+      },
+      "TaskList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Task"
+            }
+          }
+        }
+      },
+      "NotificationList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Notification"
+            }
+          }
+        }
+      }
+    }
+  }
+}
