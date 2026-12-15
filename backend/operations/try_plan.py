@@ -48,18 +48,25 @@ def try_plan(client, db):
     candidate = client.get(ACT + "/candidates/" + job["candidateIds"][0]).raise_for_status().json()
     print("候选编号：", candidate["candidateId"])
     print("换场理由：", candidate["reason"])
-    row = db.execute("SELECT payload FROM planning_stage_runs WHERE job_id=? AND stage=?",
-                     (job["jobId"], "DYNAMIC_PLANNING")).fetchone()
-    if not row:
-        print("当前本地库没有对应记录，无法确认是否调用 DeepSeek。")
-        return
-    record = json.loads(row[0])["model_run"]
-    print("模型来源：", record["provider"], record["model"], record["status"])
-    if record["error_code"]:
-        print("调用异常，已回退本地解释：", record["error_code"])
-    elif record["provider"] == "deepseek":
-        print("调用耗时（毫秒）：", record["latency_ms"], "输入/输出 token：",
-              record["tokens_in"], record["tokens_out"])
+    for stage in ("IMPACT_ANALYSIS", "DYNAMIC_PLANNING"):
+        row = db.execute("SELECT payload FROM planning_stage_runs WHERE job_id=? AND stage=?",
+                         (job["jobId"], stage)).fetchone()
+        if not row:
+            print(stage, "当前本地库没有对应记录，无法确认是否调用 DeepSeek。")
+            continue
+        payload = json.loads(row[0])
+        record = payload.get("model_run")
+        if not record:
+            print(stage, "无模型运行记录，请检查 Agent 是否已加载。")
+            continue
+        print(stage, "模型来源：", record["provider"], record["model"], record["status"])
+        if record["error_code"]:
+            print("调用异常，已回退本地规则：", record["error_code"])
+        elif record["provider"] == "deepseek":
+            print("调用耗时（毫秒）：", record["latency_ms"], "输入/输出 token：",
+                  record["tokens_in"], record["tokens_out"])
+        if stage == "IMPACT_ANALYSIS":
+            print("影响分析：", json.dumps(payload.get("impact"), ensure_ascii=False))
 
 
 if __name__ == "__main__":

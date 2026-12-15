@@ -13,7 +13,7 @@ def _text(value: object) -> bool:
     return isinstance(value, str) and bool(value.strip())
 
 
-def _model(value: object, known: set[str]) -> ImpactOutput | None:
+def parse_impact(value: object, known: set[str]) -> ImpactOutput | None:
     if not isinstance(value, Mapping):
         return None
     activities = value.get("affected_activities")
@@ -78,7 +78,7 @@ def run(payload: ImpactInput, ctx: AgentContext) -> ImpactOutput:
                 attendees = count
 
     if isinstance(ctx, Mapping):
-        result = _model(ctx.get("model_output"), known)
+        result = parse_impact(ctx.get("model_output"), known)
         if result is not None:
             return result
     if not direct:
