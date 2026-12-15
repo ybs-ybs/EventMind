@@ -45,7 +45,7 @@ python -m uvicorn backend.operations.demo:with_deepseek --factory --host 127.0.0
 
 常规 MySQL 和 SQLite 入口在启动时读取可选的 `DEEPSEEK_API_KEY` 环境变量。没有密钥时使用本地模拟输出。请勿将密钥写入仓库、聊天或前端代码。
 
-在另一个终端从仓库根目录执行 `python -m backend.operations.try_plan`，使用课堂合成账号上报故障并发起一次新规划。该脚本会写入演示库，不会批准候选。已有候选不会重新计算。脚本分别输出两个阶段的模型来源、状态和影响摘要。
+在另一个终端从仓库根目录执行 `python -m backend.operations.try_plan`，使用课堂合成账号上报故障并发起一次新规划。该脚本会写入演示库，不会批准候选。已有候选不会重新计算。脚本显示 AG-PLAN 的运行信息。AG-IMPACT 的运行状态可通过下方查询核对，影响摘要保存在该阶段的 `payload.impact`。
 
 配置密钥后，每次新规划最多向 [DeepSeek 对话接口](https://api-docs.deepseek.com/zh-cn/) 发出两次 `deepseek-flash` 请求，均可能计费。
 

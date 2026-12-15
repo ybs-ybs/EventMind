@@ -3,7 +3,6 @@ from copy import deepcopy
 from time import perf_counter
 
 from backend.core.db import now
-from backend.planning.agents.impact.run import parse_impact
 from backend.planning.agents.plan.run import proposal_for
 from backend.planning.contracts import AgentRun
 from .deepseek import DeepSeek, InvalidOutput
@@ -28,8 +27,15 @@ def invoke(stage, payload, job_id, run_id, provider=None):
     try:
         if isinstance(model, DeepSeek):
             provider_name, model_name = "deepseek", model.model
-            generate = model.generate_impact if stage == "IMPACT_ANALYSIS" else model.generate
-            value, tokens_in, tokens_out = generate(payload)
+            if stage == "IMPACT_ANALYSIS":
+                from backend.planning.agents.impact.run import impact_request, validate_impact
+                prompt, facts = impact_request(payload)
+                value, tokens_in, tokens_out = model.chat(prompt, facts, 1200)
+                value, error = validate_impact(value, facts)
+                if error:
+                    status = code = error
+            else:
+                value, tokens_in, tokens_out = model.generate(payload)
         else:
             value = model(stage, deepcopy(payload))
     except InvalidOutput:
@@ -41,18 +47,6 @@ def invoke(stage, payload, job_id, run_id, provider=None):
     else:
         if value is not None and not isinstance(value, dict):
             status = code = "INVALID_OUTPUT"
-        elif stage == "IMPACT_ANALYSIS" and isinstance(model, DeepSeek):
-            snapshot = payload["snapshot"]
-            expected = {row["activity_id"] for row in [snapshot["plan"], *snapshot["reservations"]]
-                        if row["venue_id"] == payload["incident"]["venue_id"]}
-            value = parse_impact(value, expected)
-            if value is None:
-                status = code = "INVALID_OUTPUT"
-            else:
-                ids = [row["activity_id"] for row in value["affected_activities"]]
-                roles = [row["role"] for row in value["notification_targets"]]
-                if set(ids) != expected or len(ids) != len(expected) or len(roles) != len(set(roles)):
-                    status, code = "RULES_MISMATCH", "IMPACT_MISMATCH"
         elif stage == "DYNAMIC_PLANNING":
             reason = value.get("rationale") if value else None
             if value and "proposal" in value and value["proposal"] != proposal_for(payload):
