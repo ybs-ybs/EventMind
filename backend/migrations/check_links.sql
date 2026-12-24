@@ -70,4 +70,24 @@ UNION ALL
 SELECT 'venue_scopes', s.venue_id FROM venue_scopes s
 LEFT JOIN activities a ON a.id = s.scope_id
 LEFT JOIN venues v ON v.id = s.venue_id
-WHERE a.id IS NULL OR v.id IS NULL;
+WHERE a.id IS NULL OR v.id IS NULL
+UNION ALL
+SELECT 'equipment', e.id FROM equipment e
+LEFT JOIN activities a ON a.id = e.scope_id
+LEFT JOIN venues v ON v.id = e.venue_id
+WHERE a.id IS NULL OR (e.venue_id IS NOT NULL AND v.id IS NULL)
+UNION ALL
+SELECT 'resource_requirements', r.activity_id FROM resource_requirements r
+LEFT JOIN activities a ON a.id = r.activity_id
+WHERE a.id IS NULL
+UNION ALL
+SELECT 'equipment_bookings', b.equipment_id FROM equipment_bookings b
+LEFT JOIN activities a ON a.id = b.activity_id
+LEFT JOIN equipment e ON e.id = b.equipment_id
+WHERE e.id IS NULL OR a.id IS NULL OR b.start_at >= b.end_at
+   OR (b.released_at IS NULL AND a.published->>'$.plan_version_id' <> b.plan_version_id)
+UNION ALL
+SELECT 'equipment_overlap', b.equipment_id FROM equipment_bookings b
+JOIN equipment_bookings x ON x.equipment_id = b.equipment_id AND b.plan_version_id < x.plan_version_id
+WHERE b.released_at IS NULL AND x.released_at IS NULL
+  AND b.start_at < x.end_at AND x.start_at < b.end_at;

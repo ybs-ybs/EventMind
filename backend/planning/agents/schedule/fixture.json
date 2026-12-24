@@ -13,6 +13,12 @@
       {"venue_id": "venue-a", "name": "备用 A", "capacity": 900, "available": true},
       {"venue_id": "venue-b", "name": "备用 B", "capacity": 1000, "available": true}
     ],
+    "resources": {
+      "requirements": {"version": 1, "staff_count": 1, "equipment": [{"kind": "投影仪", "count": 1}], "effective_at": "2026-01-09T08:00:00Z"},
+      "staff": [{"staff_id": "demo-staff", "preferred": true, "assigned": false, "version": 0, "reason": null}],
+      "equipment": [{"equipment_id": "eq-demo", "kind": "投影仪", "name": "移动投影仪 01", "venue_id": null, "version": 1,
+                     "available": true, "assigned": false, "busy": false, "effective_at": "2026-01-09T08:00:00Z"}]
+    },
     "reservations": [
       {"activity_id": "act-lecture", "venue_id": "venue-a", "start_at": "2026-01-10T11:00:00Z", "end_at": "2026-01-10T12:00:00Z"}
     ]

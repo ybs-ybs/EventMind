@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "EventMind 一周演示版 API",
-    "version": "1.4.0",
+    "version": "1.5.0",
     "description": "本周四人团队共用契约。接口文件定义类型、权限、状态和示例，业务细节见 contracts/README.md。"
   },
   "servers": [
@@ -5694,6 +5694,366 @@
           "COMMANDER"
         ]
       }
+    },
+    "/activities/{activityId}/resources": {
+      "get": {
+        "operationId": "getResources",
+        "summary": "查看本时段共享设备、人员及需求",
+        "parameters": [
+          {
+            "name": "activityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            },
+            "example": "act-demo-01"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourcePool"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "无权限",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "未找到",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "版本或请求冲突",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "暂不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "BE-1"
+        ],
+        "x-roles": [
+          "COMMANDER"
+        ]
+      }
+    },
+    "/activities/{activityId}/equipment": {
+      "post": {
+        "operationId": "saveEquipment",
+        "summary": "录入设备或更新台账和可用状态",
+        "parameters": [
+          {
+            "name": "activityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            },
+            "example": "act-demo-01"
+          },
+          {
+            "name": "Idempotency-Key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "COMMANDER:saveEquipment:act-demo-01:01ARZ3NDEKTSV4RRFFQ69G5FAV"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EquipmentInput"
+              },
+              "example": {
+                "kind": "投影仪",
+                "name": "移动投影仪 01",
+                "venueId": null,
+                "expectedVersion": 0,
+                "available": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipmentItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "无权限",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "未找到",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "版本或请求冲突",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "暂不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "业务规则未通过",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "BE-1"
+        ],
+        "x-roles": [
+          "COMMANDER"
+        ]
+      }
+    },
+    "/activities/{activityId}/resource-requirements": {
+      "post": {
+        "operationId": "setResourceRequirements",
+        "summary": "设置换场人员数量与设备分类需求",
+        "parameters": [
+          {
+            "name": "activityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            },
+            "example": "act-demo-01"
+          },
+          {
+            "name": "Idempotency-Key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "COMMANDER:setResourceRequirements:act-demo-01:01ARZ3NDEKTSV4RRFFQ69G5FAV"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequirementsInput"
+              },
+              "example": {
+                "expectedVersion": 0,
+                "staffCount": 1,
+                "equipment": [
+                  {
+                    "kind": "投影仪",
+                    "count": 1
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivityRequirements"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "无权限",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "未找到",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "版本或请求冲突",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "暂不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "业务规则未通过",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "BE-1"
+        ],
+        "x-roles": [
+          "COMMANDER"
+        ]
+      }
     }
   },
   "components": {
@@ -6166,6 +6526,27 @@
               "PLANNING_FAILED",
               "STALE_BASELINE"
             ]
+          },
+          "resourceOptions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "venueId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "allocation": {
+                  "$ref": "#/components/schemas/ResourceAllocation"
+                }
+              },
+              "required": [
+                "venueId",
+                "allocation"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "allOf": [
@@ -6335,6 +6716,9 @@
             "items": {
               "type": "string"
             }
+          },
+          "allocation": {
+            "$ref": "#/components/schemas/ResourceAllocation"
           }
         }
       },
@@ -7854,6 +8238,447 @@
           "reservations",
           "predecessorIds",
           "successorIds"
+        ],
+        "additionalProperties": false
+      },
+      "EquipmentInput": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^\\S(?:.*\\S)?$",
+            "title": "Kind",
+            "type": "string"
+          },
+          "equipmentId": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Equipmentid"
+          },
+          "expectedVersion": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "title": "Expectedversion",
+            "type": "integer"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Name",
+            "type": "string"
+          },
+          "venueId": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Venueid"
+          },
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "expectedVersion",
+          "name",
+          "available"
+        ],
+        "title": "EquipmentInput",
+        "type": "object"
+      },
+      "EquipmentNeed": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^\\S(?:.*\\S)?$",
+            "title": "Kind",
+            "type": "string"
+          },
+          "count": {
+            "maximum": 2147483647,
+            "minimum": 1,
+            "title": "Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "count"
+        ],
+        "title": "EquipmentNeed",
+        "type": "object"
+      },
+      "RequirementsInput": {
+        "additionalProperties": false,
+        "properties": {
+          "expectedVersion": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "title": "Expectedversion",
+            "type": "integer"
+          },
+          "staffCount": {
+            "maximum": 2147483647,
+            "minimum": 1,
+            "title": "Staffcount",
+            "type": "integer"
+          },
+          "equipment": {
+            "items": {
+              "$ref": "#/components/schemas/EquipmentNeed"
+            },
+            "maxItems": 100,
+            "title": "Equipment",
+            "type": "array"
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "staffCount",
+          "equipment"
+        ],
+        "title": "RequirementsInput",
+        "type": "object"
+      },
+      "EquipmentItem": {
+        "type": "object",
+        "properties": {
+          "equipmentId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "venueId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "kind": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "effectiveAt": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "equipmentId",
+          "venueId",
+          "name",
+          "kind",
+          "available",
+          "version",
+          "effectiveAt"
+        ],
+        "additionalProperties": false
+      },
+      "ActivityRequirements": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "staffCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "equipment": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EquipmentNeed"
+            }
+          },
+          "effectiveAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "version",
+          "staffCount",
+          "equipment",
+          "effectiveAt"
+        ],
+        "additionalProperties": false
+      },
+      "ResourcePool": {
+        "type": "object",
+        "properties": {
+          "requirements": {
+            "$ref": "#/components/schemas/ActivityRequirements"
+          },
+          "staff": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "staffId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "preferred": {
+                  "type": "boolean"
+                },
+                "assigned": {
+                  "type": "boolean"
+                },
+                "version": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "reason": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "staffId",
+                "preferred",
+                "assigned",
+                "version",
+                "reason"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "equipment": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "equipmentId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "venueId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "kind": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "available": {
+                  "type": "boolean"
+                },
+                "version": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "effectiveAt": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "assigned": {
+                  "type": "boolean"
+                },
+                "busy": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "equipmentId",
+                "venueId",
+                "name",
+                "kind",
+                "available",
+                "version",
+                "effectiveAt",
+                "assigned",
+                "busy"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "requirements",
+          "staff",
+          "equipment"
+        ],
+        "additionalProperties": false
+      },
+      "ResourceAllocation": {
+        "type": "object",
+        "properties": {
+          "requirementsVersion": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "staff": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "staffId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "version": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "staffId",
+                "version"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "equipment": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "equipmentId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "version": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "kind": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              },
+              "required": [
+                "equipmentId",
+                "version",
+                "name",
+                "kind"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "excludedStaff": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "staffId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              },
+              "required": [
+                "staffId",
+                "reason"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "excludedEquipment": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "equipmentId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              },
+              "required": [
+                "equipmentId",
+                "reason"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "shortages": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        },
+        "required": [
+          "requirementsVersion",
+          "staff",
+          "equipment",
+          "excludedStaff",
+          "excludedEquipment",
+          "shortages"
         ],
         "additionalProperties": false
       }

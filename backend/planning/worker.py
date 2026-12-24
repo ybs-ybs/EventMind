@@ -5,6 +5,7 @@ from threading import Event, Thread
 
 from sqlalchemy import select
 
+from backend.core.allocation import allocate
 from backend.core.db import Candidate, IncidentRow, PlanningJob, StageRun, now, transaction, uid
 from backend.core.services import read_planning_snapshot, validate_venue
 from .agents.schedule.run import run as schedule
@@ -66,14 +67,19 @@ def calculate(snapshot, incident, job_id, agents, provider=None):
                    and isinstance(obj["notification_targets"], list))
     stages[-1]["impact"] = impact
 
-    valid, excluded = [], []
+    valid, excluded, allocations = [], [], {}
     for venue in snapshot["venues"]:
         key = venue["venue_id"]
         if key == plan["venue_id"]:
             continue
         proposal = dict(to_venue_id=key, start_at=plan["start_at"], end_at=plan["end_at"])
         check = validate_venue(snapshot, proposal)
-        if check["passed"]:
+        if "resources" in snapshot:
+            allocations[key] = allocate(snapshot["resources"], key)
+        gaps = allocations.get(key, {}).get("shortages", [])
+        if check["passed"] and gaps:
+            excluded.append(dict(venue_id=key, reason="UNAVAILABLE", message="；".join(gaps)[:500]))
+        elif check["passed"]:
             valid.append(venue)
         else:
             reason = check["violations"][0]
@@ -82,7 +88,10 @@ def calculate(snapshot, incident, job_id, agents, provider=None):
     truth = {v["venue_id"]: True for v in valid} | {v["venue_id"]: False for v in excluded}
     stage("schedule", dict(snapshot=snapshot, exclude_venue_id=plan["venue_id"]), None,
           lambda obj: {v["venue_id"]: v["feasible"] for v in obj["candidates"]} == truth
+          and len(obj["candidates"]) == len(truth)
+          and all(v.get("allocation") == allocations.get(v["venue_id"]) for v in obj["candidates"])
           and obj["no_solution"] == (not valid))
+    stages[-1]["allocations"] = [dict(venue_id=k, allocation=v) for k, v in allocations.items()]
     candidates = []
     if valid:
         # 课程版全部方案保持原时段，仅改变一处场地。调整数相同则优先减少空置座位。
@@ -100,6 +109,7 @@ def calculate(snapshot, incident, job_id, agents, provider=None):
                      if len(valid) > 1 else "")
             # 模型仅解释首选，备选不得复用首选的地点描述。
             reason = explanation["rationale"] if rank == 1 else f"{venue['name']}通过场地校验。"
+            allocation = allocations.get(venue["venue_id"])
             candidates.append(dict(candidate_id=uid("cand"), activity_id=plan["activity_id"], job_id=job_id,
                          base_plan_version_id=plan["plan_version_id"],
                          resource_snapshot_id=snapshot["resource_snapshot_id"],
@@ -107,6 +117,7 @@ def calculate(snapshot, incident, job_id, agents, provider=None):
                          from_venue_id=plan["venue_id"], to_venue_id=venue["venue_id"],
                          start_at=plan["start_at"], end_at=plan["end_at"], to_venue_name=venue["name"],
                          expected_attendees=plan["expected_attendees"], venue_capacity=venue["capacity"],
+                         **({"allocation": allocation} if allocation else {}),
                          reason=(basis + reason)[:500], agent_run_ids=[s["run_id"] for s in stages]))
     return event, stages, excluded, candidates
 
@@ -133,7 +144,9 @@ def process(engine, job_id, agents, provider=None):
             return
         row = tx.get(IncidentRow, incident_id)
         row.data = dict(incident, risk_severity=event["severity"], risk_tags=event["risk_tags"])
-        result = dict(job.data, excluded_venues=excluded, status="NO_FEASIBLE_SOLUTION")
+        schedule_stage = next(s for s in stages if s["stage"] == "RESOURCE_SCHEDULING")
+        result = dict(job.data, excluded_venues=excluded, resource_options=schedule_stage["allocations"],
+                      status="NO_FEASIBLE_SOLUTION")
         if candidates:
             tx.add_all(Candidate(data=item) for item in candidates)
             result.update(status="SUCCEEDED", candidate_ids=[item["candidate_id"] for item in candidates])

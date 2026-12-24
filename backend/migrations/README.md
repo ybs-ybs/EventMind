@@ -15,12 +15,15 @@ SOURCE backend/migrations/001_mysql.sql
 SOURCE backend/migrations/002_operations.sql
 SOURCE backend/migrations/003_field.sql
 SOURCE backend/migrations/004_management.sql
+SOURCE backend/migrations/005_resources.sql
 CREATE USER 'eventmind'@'localhost' IDENTIFIED BY RANDOM PASSWORD;
 GRANT SELECT, INSERT, UPDATE, DELETE ON eventmind.* TO 'eventmind'@'localhost';
 SHOW TABLES;
 ~~~
 
-已有库只执行缺少的后续编号。已有 003 的库执行 `SOURCE backend/migrations/004_management.sql` 后再启动新后端，原有 18 张表保持不变，总计 22 张。004 可重复执行。SQLite 由启动入口自动补表。
+已有库只执行缺少的后续编号。已有 003 的库先执行 004_management.sql。已有 004 的库执行 `SOURCE backend/migrations/005_resources.sql` 后再启动新后端，原有 22 张表保持不变，总计 25 张。004、005 均可重复执行。SQLite 由启动入口自动补表。
+
+005 新增 equipment（逐台设备及维护权限）、resource_requirements（活动人员和设备需求）、equipment_bookings（按设备与计划版本保留占用历史）。升级前完成在途审批，缺少资源明细的旧候选须重新规划。回退后端前应暂停换场审批，旧代码无法维护设备占用。
 
 004 新增 activity_drafts（草稿及版本）、staff_availability（按活动和工作人员存可用区间）、activity_dependencies（前置关系）、venue_scopes（场地维护权限）。上线先迁移再更新服务。回退服务时保留新表和已有活动，旧代码不会执行新增的可用时间检查。
 
@@ -47,4 +50,4 @@ SHOW TABLES;
 - 写入前在同一事务中校验父记录存在、活动一致和调用人权限。不要直接删除被引用的活动、用户、场地或任务，数据库不会自动级联清理。
 - BE-2 新增审批、计划版本、发布、派单、反馈和签到表时提交独立迁移，由 BE-1 分配下一个编号。不要在已部署的 001 上追加字段。当前 activities.published 是已发布计划快照，不能用它替代版本历史。
 - 建议计划版本按活动与版本号唯一，签到按活动与参与者唯一。生效时先锁活动，再按 ID 排序锁相关场地，复核版本与占用冲突，最后在同一事务中更新版本、占用、发布快照和审计。该流程需要 BE-2 实现。
-- 联调后在选定库的 MySQL 控制台执行 SOURCE backend/migrations/check_links.sql 。正常返回零行。该脚本只检查列出的关联，不检查 JSON 权限数组、历史快照和时段重叠。发现异常先核对写入事务，不要直接删数据。
+- 联调后在选定库的 MySQL 控制台执行 SOURCE backend/migrations/check_links.sql 。正常返回零行。该脚本只检查列出的关联，检查未释放设备的占用冲突，不检查 JSON 权限数组、历史快照和其他资源的时段重叠。发现异常先核对写入事务，不要直接删数据。

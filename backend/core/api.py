@@ -17,6 +17,7 @@ from backend.operations.api import router as operations
 from .db import (Activity, IncidentRow, PlanningJob, Token, User, Venue, database, digest, initialize,
                  now, password_digest, transaction, uid)
 from .management import router as management
+from .resources import Booking, Equipment, Requirements, router as resources
 from .scheduling import Availability, Dependency, Draft, VenueScope
 from .request_helpers import Body, authenticate, once, wire
 from .services import Problem, audit, read_planning_snapshot, record, require_access
@@ -52,7 +53,7 @@ def profile(user):
 @router.get("/health")
 def health(request: Request):
     with transaction(request.app.state.engine) as tx:
-        for model in (Activity, Draft, Availability, Dependency, VenueScope):
+        for model in (Activity, Draft, Availability, Dependency, VenueScope, Equipment, Requirements, Booking):
             tx.execute(select(model).limit(0))
     return {"status": "OK"}
 
@@ -195,6 +196,7 @@ def create_app(path=None, agents=None, clock=now, provider=None, demo_password=N
     app.include_router(router)
     app.include_router(operations)
     app.include_router(management)
+    app.include_router(resources)
 
     def error(request, status, code, message, details=None):
         body = dict(code=code, message=message, requestId=request.state.trace)
