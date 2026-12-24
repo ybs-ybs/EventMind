@@ -53,7 +53,7 @@ export function createClient(options: ClientOptions) {
     const authenticated = route !== '/auth/login' && route !== '/health'
     if (authenticated && token) headers.set('Authorization', 'Bearer ' + token)
     let body = args.body
-    if (route === checkInRoute) {
+    if (method === 'post' && route === checkInRoute) {
       body = { qrToken: (body as Schema['CheckInInput']).qrToken }
     } else if (method === 'post' && authenticated && route !== '/auth/logout' && args.idempotencyKey) {
       headers.set('Idempotency-Key', args.idempotencyKey)

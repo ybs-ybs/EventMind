@@ -1,7 +1,7 @@
 import { http, HttpResponse } from 'msw'
 import spec from '../../../contracts/openapi.json'
 import type { Schema } from '@/shared/api'
-import { currentUser, demo, issue, record, revoke } from './state'
+import { currentUser, demo, issue, readReceipt, record, revoke } from './state'
 
 const paths = spec.paths
 const login = paths['/auth/login'].post.responses[200].content['application/json'].examples.default.value
@@ -40,10 +40,15 @@ export const portalHandlers = [
         !('username' in input) || !('password' in input) ||
         !validText(input.username, 64) || !validText(input.password, 128)) return reply(invalid, 400)
     const name = String(input.username)
-    const user: Schema['SessionUser'] = name === 'demo-commander'
-      ? { ...login.user, role: 'COMMANDER' }
-      : { ...login.user, role: 'PARTICIPANT', userId: 'participant-' + name,
-          displayName: '演示参与者', activityIds: name === 'demo-forbidden' ? [] : login.user.activityIds }
+    const roles: Partial<Record<string, Schema['SessionUser']['role']>> = {
+      'demo-commander': 'COMMANDER', 'demo-venue-manager': 'VENUE_MANAGER', 'demo-staff': 'STAFF',
+    }
+    const role = roles[name] ?? 'PARTICIPANT'
+    const user: Schema['SessionUser'] = {
+      ...login.user, role, userId: role === 'PARTICIPANT' ? 'participant-' + name : name,
+      displayName: role === 'PARTICIPANT' ? '演示参与者' : name,
+      activityIds: name === 'demo-forbidden' ? [] : login.user.activityIds,
+    }
     return reply({ ...login, ...issue(user) })
   }),
   http.post(base + '/auth/logout', ({ request }) => {
@@ -66,6 +71,21 @@ export const portalHandlers = [
     if (!user) return reply(unauthorized, 401)
     if (!user.activityIds.includes(first.activityId)) return reply(forbidden, 403)
     return reply(demo.version === 2 ? notifications : { items: [] })
+  }),
+  http.get(base + '/activities/:activityId/check-ins/me', ({ request, params }) => {
+    const user = currentUser(request)
+    const activityId = String(params.activityId)
+    if (!user) return reply(unauthorized, 401)
+    if (user.role !== 'PARTICIPANT' || !user.activityIds.includes(activityId)) return reply(forbidden, 403)
+    const saved = readReceipt(user.userId, activityId)
+    return reply({ receipt: saved ? { ...saved, alreadyCheckedIn: true } : null })
+  }),
+  http.get(base + '/activities/:activityId/announcements', ({ request, params }) => {
+    const user = currentUser(request)
+    if (!user) return reply(unauthorized, 401)
+    if (!['COMMANDER', 'PARTICIPANT'].includes(user.role) ||
+        !user.activityIds.includes(String(params.activityId))) return reply(forbidden, 403)
+    return reply({ items: [] })
   }),
   http.post(base + '/activities/:activityId/check-ins', async ({ request, params }) => {
     const user = currentUser(request)

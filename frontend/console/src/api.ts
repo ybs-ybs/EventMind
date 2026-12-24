@@ -1,6 +1,6 @@
 import createClient from 'openapi-fetch';
 import { ulid } from 'ulid';
-import type { components, operations, paths } from './schema';
+import type { components, operations, paths } from '../../shared/api/generated';
 
 export type Schema = components['schemas'];
 export type WriteOperation = Extract<keyof operations,
@@ -21,8 +21,9 @@ export function requireData<T>(result: { data?: T; error?: Schema['Error']; resp
   return result.data;
 }
 
-export function consoleClient(transport: typeof fetch, token: () => string | undefined, expired: () => void) {
-  const client = createClient<paths>({ baseUrl: `${window.location.origin}/api/v1`, fetch: transport });
+export function consoleClient(transport: typeof fetch, token: () => string | undefined, expired: () => void,
+  baseUrl = `${window.location.origin}/api/v1`) {
+  const client = createClient<paths>({ baseUrl, fetch: transport });
   client.use({
     onRequest({ request, schemaPath }) {
       const accessToken = token();

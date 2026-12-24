@@ -14,13 +14,18 @@
     "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
+    "lucide-react": "1.91.0",
+    "openapi-fetch": "0.17.0",
+    "qrcode": "1.5.4",
     "react": "^19.1.0",
-    "react-dom": "^19.1.0"
+    "react-dom": "^19.1.0",
+    "ulid": "3.0.2"
   },
   "devDependencies": {
     "@testing-library/react": "^16.3.0",
     "@testing-library/user-event": "^14.6.1",
     "@types/node": "^22",
+    "@types/qrcode": "1.5.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^4.5.0",
