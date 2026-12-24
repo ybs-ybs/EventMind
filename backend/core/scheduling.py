@@ -54,23 +54,35 @@ def covers(windows, info):
     return cursor >= parse(info["end_at"])
 
 
-def staff_conflict(tx, activity, staff_id, *, lock=False):
-    # 锁定人员后做当前读，避免两个活动并发派单都看不到对方的任务。
+def staff_status(tx, activity, staff_id, *, lock=False):
+    """派单、替补和 AG-SCHED 共用同一种可用性判定。"""
     from backend.operations.models import Task
 
     if lock:
         tx.get(User, staff_id, with_for_update=True)
     calendar = tx.get(Availability, (activity.id, staff_id), with_for_update=lock)
+    reason, assigned = None, False
     if calendar and not covers(calendar.windows, activity.info):
-        return "工作人员可用时间未覆盖活动时段"
-    query = select(Task).where(Task.staff_id == staff_id, Task.activity_id != activity.id,
-                               Task.status.not_in(["REASSIGNED", "COMPLETED"]))
+        reason = "工作人员可用时间未覆盖活动时段"
+    query = select(Task).where(Task.staff_id == staff_id, Task.status != "COMPLETED")
     for task in tx.scalars(query.with_for_update() if lock else query):
         other = tx.get(Activity, task.activity_id, with_for_update=lock)
-        if (other and other.published["plan_version_id"] == task.plan_version_id
-                and overlaps(activity.info, other.info)):
-            return "工作人员在其他活动已有同时段任务"
-    return None
+        if (not other or task.plan_version_id != other.published["plan_version_id"]
+                or not overlaps(activity.info, other.info)):
+            continue
+        if task.status == "REASSIGNED":
+            reason = "同时段已登记缺席"
+            break
+        if other.id != activity.id:
+            reason = "工作人员在其他活动已有同时段任务"
+        else:
+            assigned = True
+    return dict(staff_id=staff_id, assigned=assigned, version=calendar.version if calendar else 0,
+                reason=reason)
+
+
+def staff_conflict(tx, activity, staff_id, *, lock=False):
+    return staff_status(tx, activity, staff_id, lock=lock)["reason"]
 
 
 def check_predecessors(tx, actor, ids, start_at, activity_id=None):

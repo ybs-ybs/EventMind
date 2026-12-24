@@ -5,7 +5,9 @@ from sqlalchemy import select
 from backend.core.db import Activity, Reservation, User, digest, now, uid
 from backend.core.services import (Problem, audit, get_candidate_for_decision, read_planning_snapshot,
                                    record_candidate_decision, validate_venue)
-from .records import notify, staff_for
+from backend.core.allocation import verify_allocation
+from backend.core.resources import reserve
+from .records import log, notify
 from .models import Approval, Publication, Task
 
 
@@ -29,7 +31,7 @@ def notify_shared_venue(tx, snapshot, publication, sender):
                "共用场地出现异常，请核对本活动场地及日程。当前安排未自动变更。", sender)
 
 
-def publish(tx, activity_id, snapshot, proposal, approval, sender):
+def publish(tx, activity_id, snapshot, proposal, approval, sender, allocation, actor):
     """使用调用方的事务，版本、占用、发布和派单一并提交。"""
     activity = tx.get(Activity, activity_id)
     plan = snapshot["plan"]
@@ -45,9 +47,11 @@ def publish(tx, activity_id, snapshot, proposal, approval, sender):
                    venue=dict(venue_id=venue_id, name=venue["name"]), published_at=approval.decided_at,
                    announcement=f"活动已换场，请前往{venue['name']}")
     activity.published = current
-    staff = staff_for(tx, activity_id)
+    staff_ids = [item["staff_id"] for item in allocation["staff"]]
+    reserve(tx, activity_id, plan, current["plan_version_id"],
+            [item["equipment_id"] for item in allocation["equipment"]])
     guests = tx.scalars(select(User).where(User.role == "PARTICIPANT"))
-    recipients = [staff.id] + [u.id for u in guests if activity_id in u.activities]
+    recipients = staff_ids + [u.id for u in guests if activity_id in u.activities]
     publication = Publication(id=uid("pub"), activity_id=activity_id, approval_id=approval.id,
                               version=current["version"], previous=previous, published=current,
                               recipients=recipients)
@@ -56,9 +60,17 @@ def publish(tx, activity_id, snapshot, proposal, approval, sender):
            current["announcement"], sender)
     if any(v["venue_id"] == plan["venue_id"] and not v["available"] for v in snapshot["venues"]):
         notify_shared_venue(tx, snapshot, publication, sender)
-    tx.add(Task(id=uid("task"), publication_id=publication.id, activity_id=activity_id,
-                staff_id=staff.id, plan_version_id=current["plan_version_id"], venue_id=venue_id,
-                title=f"到{venue['name']}引导入场", status="ASSIGNED", version=1))
+    for index, staff_id in enumerate(staff_ids):
+        task_id, source = uid("task"), publication.id
+        title = f"到{venue['name']}引导入场"
+        if index:
+            # tasks.publication_id 唯一，增派任务沿用主动派单来源，保留与本次发布的关联。
+            entry = log(tx, actor, activity_id, task_id, "DISPATCH", staff_id=staff_id,
+                        title=title, plan_version_id=current["plan_version_id"], publication_id=publication.id)
+            source = entry["entry_id"]
+        tx.add(Task(id=task_id, publication_id=source, activity_id=activity_id,
+                    staff_id=staff_id, plan_version_id=current["plan_version_id"], venue_id=venue_id,
+                    title=title, status="ASSIGNED", version=1))
     return dict(publication_id=publication.id, published_plan_version_id=current["plan_version_id"])
 
 
@@ -83,7 +95,9 @@ def decide(tx, actor, activity_id, body, trace, sender=None):
                           {"violations": check["violations"]})
         if candidate["rule_version_id"] != snapshot["rule_version_id"]:
             raise Problem(409, "PLAN_VERSION_CONFLICT", "校规版本已更新，请重新规划")
-        result.update(publish(tx, activity_id, snapshot, proposal, approval, sender))
+        allocation = verify_allocation(snapshot["resources"], proposal["to_venue_id"],
+                                       candidate.get("allocation"))
+        result.update(publish(tx, activity_id, snapshot, proposal, approval, sender, allocation, actor))
     record_candidate_decision(tx, activity_id, body.candidate_id, "PENDING_REVIEW", body.decision)
     tx.add(approval)
     audit(tx, activity_id, actor.id, body.decision, approval.id, trace)

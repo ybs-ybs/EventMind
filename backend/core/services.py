@@ -50,6 +50,8 @@ def read_planning_snapshot(tx, activity_id):
         venues=[dict(venue_id=v.id, name=v.name, capacity=v.capacity, available=v.available) for v in venues],
         reservations=[dict(activity_id=r.activity_id, venue_id=r.venue_id, start_at=r.start_at,
                            end_at=r.end_at) for r in reservations])
+    from .resources import resource_pool
+    snapshot["resources"] = resource_pool(tx, item)
     snapshot["resource_snapshot_id"] = "snap-" + digest([snapshot, [v.version for v in venues]])
     return snapshot
 

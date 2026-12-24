@@ -20,7 +20,7 @@ EventMind 是面向校园大型活动的策划、资源排程和现场指挥系�
 - [人员分工与接口对齐规范](docs/team-spec-v3.md)：角色、四个 Agent 的接口、HTTP 归属、错误码与状态机。
 - [四人开发手册](docs/development-guide.md)：目录边界、数据归属、每日协作方式。
 - [一周交付计划与验收表](docs/backlog-and-acceptance.md)：8 张任务卡、逐日交接、6 项验收及原需求覆盖范围。
-- [共享接口约定](contracts/README.md)与 [OpenAPI 3.1](contracts/openapi.json)：当前 36 个 HTTP 接口和 mock 示例。
+- [共享接口约定](contracts/README.md)与 [OpenAPI 3.1](contracts/openapi.json)：当前 39 个 HTTP 接口和 mock 示例。
 - [公共开发提示词](docs/dev-prompt.md)由每位组员复制到自己的编码会话，附一份填写示例。
 - [仓库开发规则](AGENTS.md)和 [PR 模板](.github/pull_request_template.md)供编码与评审使用。
 

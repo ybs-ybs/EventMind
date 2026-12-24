@@ -38,7 +38,71 @@ class Reservation(TypedDict):
     end_at: str
 
 
+class EquipmentNeed(TypedDict):
+    kind: str
+    count: int
+
+
+class Requirements(TypedDict):
+    version: int
+    effective_at: str | None
+    staff_count: int
+    equipment: list[EquipmentNeed]
+
+
+class StaffChoice(TypedDict):
+    staff_id: str
+    version: int
+
+
+class StaffOption(StaffChoice):
+    preferred: bool
+    assigned: bool
+    reason: str | None
+
+
+class EquipmentChoice(TypedDict):
+    equipment_id: str
+    version: int
+    kind: str
+    name: str
+
+
+class EquipmentOption(EquipmentChoice):
+    venue_id: str | None
+    effective_at: str
+    available: bool
+    assigned: bool
+    busy: bool
+
+
+class StaffExclusion(TypedDict):
+    staff_id: str
+    reason: str
+
+
+class EquipmentExclusion(TypedDict):
+    equipment_id: str
+    reason: str
+
+
+class ResourcePool(TypedDict):
+    requirements: Requirements
+    staff: list[StaffOption]
+    equipment: list[EquipmentOption]
+
+
+class Allocation(TypedDict):
+    requirements_version: int
+    staff: list[StaffChoice]
+    equipment: list[EquipmentChoice]
+    excluded_staff: list[StaffExclusion]
+    excluded_equipment: list[EquipmentExclusion]
+    shortages: list[str]
+
+
 class PlanningSnapshot(TypedDict):
+    resources: NotRequired[ResourcePool]
     plan: Plan
     resource_snapshot_id: str
     rule_version_id: str
@@ -91,6 +155,7 @@ class ScheduleInput(TypedDict):
 
 
 class VenueEvidence(TypedDict):
+    allocation: NotRequired[Allocation]
     venue_id: str
     rank: int
     feasible: bool

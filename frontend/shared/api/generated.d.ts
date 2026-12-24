@@ -581,6 +581,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/activities/{activityId}/resources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查看本时段共享设备、人员及需求 */
+        get: operations["getResources"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/activities/{activityId}/equipment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 录入设备或更新台账和可用状态 */
+        post: operations["saveEquipment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/activities/{activityId}/resource-requirements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 设置换场人员数量与设备分类需求 */
+        post: operations["setResourceRequirements"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -685,6 +736,10 @@ export interface components {
             excludedVenues: components["schemas"]["ExcludedVenue"][];
             /** @enum {string} */
             failureCode?: "PLANNING_FAILED" | "STALE_BASELINE";
+            resourceOptions?: {
+                venueId: string;
+                allocation: components["schemas"]["ResourceAllocation"];
+            }[];
         } & (unknown & unknown & unknown);
         Candidate: {
             candidateId: string;
@@ -706,6 +761,7 @@ export interface components {
             venueCapacity: number;
             reason: string;
             agentRunIds: string[];
+            allocation?: components["schemas"]["ResourceAllocation"];
         };
         ApprovalInput: {
             candidateId: string;
@@ -1064,6 +1120,101 @@ export interface components {
             }[];
             predecessorIds: string[];
             successorIds: string[];
+        };
+        /** EquipmentInput */
+        EquipmentInput: {
+            /** Kind */
+            kind: string;
+            /**
+             * Equipmentid
+             * @default null
+             */
+            equipmentId: string | null;
+            /** Expectedversion */
+            expectedVersion: number;
+            /** Name */
+            name: string;
+            /**
+             * Venueid
+             * @default null
+             */
+            venueId: string | null;
+            /** Available */
+            available: boolean;
+        };
+        /** EquipmentNeed */
+        EquipmentNeed: {
+            /** Kind */
+            kind: string;
+            /** Count */
+            count: number;
+        };
+        /** RequirementsInput */
+        RequirementsInput: {
+            /** Expectedversion */
+            expectedVersion: number;
+            /** Staffcount */
+            staffCount: number;
+            /** Equipment */
+            equipment: components["schemas"]["EquipmentNeed"][];
+        };
+        EquipmentItem: {
+            equipmentId: string;
+            venueId: string | null;
+            name: string;
+            kind: string;
+            available: boolean;
+            version: number;
+            effectiveAt: string;
+        };
+        ActivityRequirements: {
+            version: number;
+            staffCount: number;
+            equipment: components["schemas"]["EquipmentNeed"][];
+            effectiveAt: string | null;
+        };
+        ResourcePool: {
+            requirements: components["schemas"]["ActivityRequirements"];
+            staff: {
+                staffId: string;
+                preferred: boolean;
+                assigned: boolean;
+                version: number;
+                reason: string | null;
+            }[];
+            equipment: {
+                equipmentId: string;
+                venueId: string | null;
+                name: string;
+                kind: string;
+                available: boolean;
+                version: number;
+                effectiveAt: string;
+                assigned: boolean;
+                busy: boolean;
+            }[];
+        };
+        ResourceAllocation: {
+            requirementsVersion: number;
+            staff: {
+                staffId: string;
+                version: number;
+            }[];
+            equipment: {
+                equipmentId: string;
+                version: number;
+                name: string;
+                kind: string;
+            }[];
+            excludedStaff: {
+                staffId: string;
+                reason: string;
+            }[];
+            excludedEquipment: {
+                equipmentId: string;
+                reason: string;
+            }[];
+            shortages: string[];
         };
     };
     responses: never;
@@ -4064,6 +4215,290 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Predecessors"];
+                };
+            };
+            /** @description 请求无效 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description 未登录 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description 无权限 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description 未找到 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description 版本或请求冲突 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description 业务规则未通过 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description 暂不可用 */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getResources: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @example act-demo-01 */
+                activityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourcePool"];
+                };
+            };
+            /** @description 请求无效 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description 未登录 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description 无权限 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description 未找到 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description 版本或请求冲突 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description 暂不可用 */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    saveEquipment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @example COMMANDER:saveEquipment:act-demo-01:01ARZ3NDEKTSV4RRFFQ69G5FAV */
+                "Idempotency-Key": string;
+            };
+            path: {
+                /** @example act-demo-01 */
+                activityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "kind": "投影仪",
+                 *       "name": "移动投影仪 01",
+                 *       "venueId": null,
+                 *       "expectedVersion": 0,
+                 *       "available": true
+                 *     }
+                 */
+                "application/json": components["schemas"]["EquipmentInput"];
+            };
+        };
+        responses: {
+            /** @description 成功 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EquipmentItem"];
+                };
+            };
+            /** @description 请求无效 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description 未登录 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description 无权限 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description 未找到 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description 版本或请求冲突 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description 业务规则未通过 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description 暂不可用 */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    setResourceRequirements: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @example COMMANDER:setResourceRequirements:act-demo-01:01ARZ3NDEKTSV4RRFFQ69G5FAV */
+                "Idempotency-Key": string;
+            };
+            path: {
+                /** @example act-demo-01 */
+                activityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "expectedVersion": 0,
+                 *       "staffCount": 1,
+                 *       "equipment": [
+                 *         {
+                 *           "kind": "投影仪",
+                 *           "count": 1
+                 *         }
+                 *       ]
+                 *     }
+                 */
+                "application/json": components["schemas"]["RequirementsInput"];
+            };
+        };
+        responses: {
+            /** @description 成功 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityRequirements"];
                 };
             };
             /** @description 请求无效 */

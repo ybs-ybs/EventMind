@@ -1,0 +1,39 @@
+{
+  "saveEquipment": {
+    "kind": "投影仪",
+    "name": "移动投影仪 01",
+    "venueId": null,
+    "expectedVersion": 0,
+    "available": true
+  },
+  "setResourceRequirements": {
+    "expectedVersion": 0,
+    "staffCount": 1,
+    "equipment": [
+      {
+        "kind": "投影仪",
+        "count": 1
+      }
+    ]
+  },
+  "allocation": {
+    "requirementsVersion": 1,
+    "staff": [
+      {
+        "staffId": "demo-staff",
+        "version": 0
+      }
+    ],
+    "equipment": [
+      {
+        "equipmentId": "eq-demo",
+        "name": "移动投影仪 01",
+        "kind": "投影仪",
+        "version": 1
+      }
+    ],
+    "excludedStaff": [],
+    "excludedEquipment": [],
+    "shortages": []
+  }
+}
