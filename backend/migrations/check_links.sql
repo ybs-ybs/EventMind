@@ -50,4 +50,24 @@ UNION ALL
 SELECT 'check_ins', s.id FROM check_ins s
 LEFT JOIN activities a ON a.id = s.activity_id
 LEFT JOIN users u ON u.id = s.participant_id
-WHERE a.id IS NULL OR u.id IS NULL;
+WHERE a.id IS NULL OR u.id IS NULL
+UNION ALL
+SELECT 'activity_drafts', d.id FROM activity_drafts d
+LEFT JOIN activities a ON a.id = d.scope_id
+LEFT JOIN venues v ON v.id = d.data->>'$.venue_id'
+WHERE a.id IS NULL OR v.id IS NULL
+UNION ALL
+SELECT 'staff_availability', s.staff_id FROM staff_availability s
+LEFT JOIN activities a ON a.id = s.activity_id
+LEFT JOIN users u ON u.id = s.staff_id
+WHERE a.id IS NULL OR u.id IS NULL OR u.role <> 'STAFF'
+UNION ALL
+SELECT 'activity_dependencies', d.activity_id FROM activity_dependencies d
+LEFT JOIN activities a ON a.id = d.activity_id
+LEFT JOIN activities p ON p.id = d.predecessor_id
+WHERE a.id IS NULL OR p.id IS NULL OR p.info->>'$.end_at' > a.info->>'$.start_at'
+UNION ALL
+SELECT 'venue_scopes', s.venue_id FROM venue_scopes s
+LEFT JOIN activities a ON a.id = s.scope_id
+LEFT JOIN venues v ON v.id = s.venue_id
+WHERE a.id IS NULL OR v.id IS NULL;

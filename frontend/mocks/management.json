@@ -1,0 +1,48 @@
+{
+  "saveDraft": {
+    "startAt": "2026-01-10T13:00:00Z",
+    "endAt": "2026-01-10T14:00:00Z",
+    "expectedVersion": 0,
+    "name": "晚会交流会",
+    "expectedAttendees": 100,
+    "venueId": "venue-main",
+    "memberIds": [
+      "demo-staff",
+      "demo-participant",
+      "demo-venue-manager"
+    ],
+    "predecessorIds": [
+      "act-demo-01"
+    ]
+  },
+  "discardDraft": {
+    "draftId": "draft-demo",
+    "expectedVersion": 1
+  },
+  "publishDraft": {
+    "draftId": "draft-demo",
+    "expectedVersion": 1
+  },
+  "saveVenue": {
+    "expectedVersion": 0,
+    "name": "报告厅",
+    "capacity": 300,
+    "available": true
+  },
+  "setAvailability": {
+    "staffId": "demo-staff",
+    "expectedVersion": 0,
+    "windows": [
+      {
+        "startAt": "2026-01-10T11:00:00Z",
+        "endAt": "2026-01-10T13:00:00Z"
+      }
+    ]
+  },
+  "setDependencies": {
+    "expectedPredecessorIds": [],
+    "predecessorIds": [
+      "act-demo-01"
+    ]
+  }
+}

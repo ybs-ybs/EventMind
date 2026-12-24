@@ -16,6 +16,8 @@ from backend.planning.model.deepseek import DeepSeek
 from backend.operations.api import router as operations
 from .db import (Activity, IncidentRow, PlanningJob, Token, User, Venue, database, digest, initialize,
                  now, password_digest, transaction, uid)
+from .management import router as management
+from .scheduling import Availability, Dependency, Draft, VenueScope
 from .request_helpers import Body, authenticate, once, wire
 from .services import Problem, audit, read_planning_snapshot, record, require_access
 
@@ -50,7 +52,8 @@ def profile(user):
 @router.get("/health")
 def health(request: Request):
     with transaction(request.app.state.engine) as tx:
-        tx.scalar(select(Activity.id).limit(1))
+        for model in (Activity, Draft, Availability, Dependency, VenueScope):
+            tx.execute(select(model).limit(0))
     return {"status": "OK"}
 
 
@@ -191,6 +194,7 @@ def create_app(path=None, agents=None, clock=now, provider=None, demo_password=N
     app.state.clock = clock
     app.include_router(router)
     app.include_router(operations)
+    app.include_router(management)
 
     def error(request, status, code, message, details=None):
         body = dict(code=code, message=message, requestId=request.state.trace)

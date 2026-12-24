@@ -4,6 +4,7 @@ from datetime import datetime
 from sqlalchemy import select
 
 from backend.core.db import Activity, User, uid
+from backend.core.scheduling import staff_conflict
 from backend.core.services import Problem
 from .models import Task
 from .records import LogEntry, Settings, log, notify
@@ -38,7 +39,10 @@ def shortlist(tx, activity, task):
     for staff in tx.scalars(select(User).where(User.role == "STAFF").order_by(User.id)):
         if activity.id not in staff.activities:
             continue
-        if staff.id in absent or staff.id in busy:
+        conflict = staff_conflict(tx, activity, staff.id)
+        if conflict:
+            excluded.append(dict(staff_id=staff.id, reason=conflict))
+        elif staff.id in absent or staff.id in busy:
             excluded.append(dict(staff_id=staff.id, reason="缺席" if staff.id in absent else "已有同时段任务"))
         else:
             eligible.append(staff.id)
@@ -72,7 +76,8 @@ def decide_substitution(tx, actor, activity, body, sender):
         raise Problem(400, "INVALID_REQUEST", "请选择建议中的可用人员")
     tx.get(User, staff_id, with_for_update=True)
     task = current_task(tx, activity, entry.target_id, entry.details["version"])
-    if staff_id not in shortlist(tx, activity, task)[0]:
+    if (staff_conflict(tx, activity, staff_id, lock=True)
+            or staff_id not in shortlist(tx, activity, task)[0]):
         raise Problem(409, "TASK_VERSION_CONFLICT", "替补人员已不可用，请重新筛选")
     task.status = "REASSIGNED"
     task.version += 1

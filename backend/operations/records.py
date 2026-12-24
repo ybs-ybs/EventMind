@@ -1,7 +1,8 @@
 """现场配置、投递和反馈记录。"""
 from sqlalchemy import Column, Integer, JSON, String, select
 
-from backend.core.db import Base, User, digest, now, uid
+from backend.core.scheduling import staff_conflict
+from backend.core.db import Activity, Base, User, digest, now, uid
 from backend.core.services import Problem
 
 
@@ -60,17 +61,20 @@ def log(tx, actor, aid, target, kind, **details):
 
 def staff_for(tx, aid, staff_id=None):
     if staff_id:
-        member = tx.get(User, staff_id)
+        member = tx.get(User, staff_id, with_for_update=True)
         if member and member.role == "STAFF" and aid in member.activities:
+            conflict = staff_conflict(tx, tx.get(Activity, aid), staff_id, lock=True)
+            if conflict:
+                raise Problem(409, "TASK_VERSION_CONFLICT", conflict)
             return member
         raise Problem(400, "INVALID_REQUEST", "引导员不在本活动工作人员名单内")
-    config = tx.get(Settings, aid)
+    config = tx.get(Settings, aid, with_for_update=True)
     if config and config.staff_id:
         return staff_for(tx, aid, config.staff_id)
     members = [u for u in tx.scalars(select(User).where(User.role == "STAFF")) if aid in u.activities]
     if len(members) != 1:
         raise Problem(503, "TEMPORARILY_UNAVAILABLE", "请先指定本活动的引导员")
-    return members[0]
+    return staff_for(tx, aid, members[0].id)
 
 
 def deliver(row, sender):
