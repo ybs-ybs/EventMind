@@ -66,7 +66,7 @@ ORDER BY started_at DESC LIMIT 5;
 
 ## MySQL 联调与回归
 
-已有 002 的 MySQL 库由数据库负责人在目标库执行 `SOURCE backend/migrations/003_field.sql`。新库按[初始化说明](../migrations/README.md)执行 001 至 003。SQLite 课堂入口启动时由已有初始化流程创建缺少的表。原活动只有一名工作人员时沿用该人，多人时先配置引导员。
+已有 002 的 MySQL 库由数据库负责人在目标库执行 `SOURCE backend/migrations/003_field.sql`。新库按[初始化说明](../migrations/README.md)执行 001 至 004。已完成 003 的库追加 004_management.sql。SQLite 课堂入口启动时由已有初始化流程创建缺少的表。原活动只有一名工作人员时沿用该人，多人时先配置引导员。
 
 ## 课程设计扩展联调
 

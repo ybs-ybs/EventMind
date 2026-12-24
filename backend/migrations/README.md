@@ -14,12 +14,17 @@ USE eventmind;
 SOURCE backend/migrations/001_mysql.sql
 SOURCE backend/migrations/002_operations.sql
 SOURCE backend/migrations/003_field.sql
+SOURCE backend/migrations/004_management.sql
 CREATE USER 'eventmind'@'localhost' IDENTIFIED BY RANDOM PASSWORD;
 GRANT SELECT, INSERT, UPDATE, DELETE ON eventmind.* TO 'eventmind'@'localhost';
 SHOW TABLES;
 ~~~
 
-已有 001 的库按顺序执行 002、003。已有 002 的库只追加 003_field.sql。003 新增 operation_settings、deliveries、operation_entries，保存签到窗口与引导员、投递状态、任务反馈及人工意见。002 新增 approvals、publications、tasks、check_ins，分别保存审批决定、版本变更前后快照与接收人、引导任务及反馈、签到回执。
+已有库只执行缺少的后续编号。已有 003 的库执行 `SOURCE backend/migrations/004_management.sql` 后再启动新后端，原有 18 张表保持不变，总计 22 张。004 可重复执行。SQLite 由启动入口自动补表。
+
+004 新增 activity_drafts（草稿及版本）、staff_availability（按活动和工作人员存可用区间）、activity_dependencies（前置关系）、venue_scopes（场地维护权限）。上线先迁移再更新服务。回退服务时保留新表和已有活动，旧代码不会执行新增的可用时间检查。
+
+003 新增 operation_settings、deliveries、operation_entries，保存签到窗口与引导员、投递状态、任务反馈及人工意见。002 新增 approvals、publications、tasks、check_ins，分别保存审批决定、版本变更前后快照与接收人、引导任务及反馈、签到回执。
 
 按 [启动说明](../core/README.md) 安装依赖并运行 deploy/start.ps1。默认连接 127.0.0.1 端口 3306，用户名和库名均为 eventmind。可覆盖 EVENTMIND_MYSQL_HOST、EVENTMIND_MYSQL_PORT、EVENTMIND_MYSQL_USER、EVENTMIND_MYSQL_DATABASE。脚本提示输入 EVENTMIND_MYSQL_PASSWORD 和 EVENTMIND_DEMO_PASSWORD。前者用于连接数据库，后者仅在 users 为空时初始化演示账号。请勿将密码提交到仓库。演示环境使用单个服务进程。
 

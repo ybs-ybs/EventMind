@@ -1,6 +1,6 @@
 # 一周版接口契约
 
-前端、后端和 mock 共同使用 [OpenAPI 3.1](openapi.json)。其中定义当前 29 个可调用接口的请求、响应、类型、必填项、枚举、权限、状态码及 JSON 示例。下文定义跨请求的业务行为和后端模块交接。接口变更由提供方与使用方同步评审，并一起更新契约、mock 和实现。
+前端、后端和 mock 共同使用 [OpenAPI 3.1](openapi.json)。其中定义当前 36 个可调用接口的请求、响应、类型、必填项、枚举、权限、状态码及 JSON 示例。下文定义跨请求的业务行为和后端模块交接。接口变更由提供方与使用方同步评审，并一起更新契约、mock 和实现。
 
 ## 接口清单与提供方
 
@@ -20,7 +20,7 @@
 | BE-2 | `GET /me/tasks`、`POST /activities/{activityId}/tasks/{taskId}/feedback` | 工作人员本人 |
 | BE-2 | `POST /activities/{activityId}/check-ins` | 有资格的活动参与者 |
 
-合成数据导入由 BE-1 的启动脚本完成，包含 V1、资源占用和初始发布记录。活动草稿编辑、通用资源管理及第三方认证接口属于后续产品范围。
+合成数据导入由 BE-1 的启动脚本完成，包含 V1、资源占用和初始发布记录。活动草稿、场地维护、人员日历和前置依赖见下文。第三方认证留待后续。
 
 ## 通用协议
 
@@ -68,3 +68,23 @@
 ## 课程设计现场扩展
 
 新增的 14 个操作及任务状态见 [现场联调说明](../backend/operations/README.md)。接口的操作名、请求键与字段以 openapi.json 为准。[样例](../frontend/mocks/operations.json) 按 operationId 索引。
+
+## BE-1 第二阶段管理接口（OpenAPI 1.4.0）
+
+全部路径以 `/api/v1/activities/{activityId}` 开头，仅授权指挥负责人可用。先从 `GET /activities` 选择有权限的活动，再调用下表。创建草稿时路径中的活动提供成员范围、时区和规则版本，新活动在首次发布后获得独立编号。
+
+| 方法与后缀 | operationId | 行为 |
+| --- | --- | --- |
+| GET /management | getManagement | 列出草稿、成员、人员可用性、场地、占用、直接前置及后继。权限外的占用隐藏活动编号 |
+| POST /drafts | saveDraft | 新建或整份替换草稿。成员来自当前活动，至少一名工作人员，管理员须有目标场地权限 |
+| POST /drafts/discard | discardDraft | 按草稿编号和版本丢弃草稿 |
+| POST /drafts/publish | publishDraft | 复核资源和依赖，原子写入活动、V1、占用、前置关系和成员授权，返回 201。草稿退出列表 |
+| POST /venues | saveVenue | 新建场地或调整容量与启用状态。新资源归创建范围维护，旧场地由当前使用它的活动负责人维护。不得改动其他范围的占用或破坏已发布安排 |
+| POST /availability | setAvailability | 替换本活动某工作人员的可用区间。null 恢复默认，空数组表示不可用。相邻区间可连续覆盖，重叠区间拒绝 |
+| POST /dependencies | setDependencies | 用 predecessorIds 替换直接前置集合，expectedPredecessorIds 传上次读取的集合。空数组解除全部依赖 |
+
+写操作都带 `Idempotency-Key: COMMANDER:<operationId>:<activityId>:<ulid>`。除首次发布返回 201，其他成功均为 200。创建草稿或场地时省略对象编号，expectedVersion 为 0，修改时带编号和上次读取的 version。首次设置可用时间传 0。409 时重新读取数据，422 时调整场地、容量或日程。请求样例见 [management.json](../frontend/mocks/management.json)，联调时替换编号和版本。
+
+时间使用 UTC 整秒格式，如 `2026-01-10T13:00:00Z`。区间左闭右开。直接前置活动必须在本活动开始前或恰好在开始时结束，双方均须授权。已发布活动不通过草稿接口调整时段，换场沿用原审批链路。依赖只约束日程，不自动修改后继活动。
+
+人员可用性在选引导员、主动派单、换场审批自动派单、替补推荐和替补批准时检查。其他活动重叠时段的未完成、未改派的当前版本任务会阻止派单。同活动允许多任务。修改日历不撤销既有任务，需要换人时按替补流程处理。未配置日历时保持原名单资格。多人活动需先在 /operations 选择引导员。
