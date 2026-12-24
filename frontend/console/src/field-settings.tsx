@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { CheckInCode } from '../../shared/CheckInCode';
 import { requireData, type Schema } from './api';
 import { Failure, formatDate, localIncidentTime } from './ui';
 import {
@@ -55,6 +56,9 @@ export function FieldSettings({ scope, refreshHistory }: { scope: ActivityScope;
         <div><dt>签到窗口（北京时间）</dt><dd>{formatDate(settings.data.opensAt)} 至 {formatDate(settings.data.closesAt)}</dd></div>
         <div><dt>参与者门户的签到路径</dt><dd>{settings.data.checkInPath ? <code>{settings.data.checkInPath}</code> : '保存配置后生成'}</dd></div>
       </dl>}
+      {!settings.loading && settings.error == null && settings.data?.checkInPath &&
+        /^\/console(?:\/|$)/.test(location.pathname) &&
+        <CheckInCode path={settings.data.checkInPath} activityId={activityId} />}
     </Panel>
     <Panel title="签到统计" action={<Reload busy={attendance.loading} refresh={attendance.refresh} label="刷新签到统计" />}>
       {(!attendance.data || attendance.error != null) && <LoadState loading={attendance.loading} error={attendance.error} empty="暂无签到统计。" />}

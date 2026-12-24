@@ -1,16 +1,22 @@
 import { validActivity, validNotification } from '@/shared/api/guards'
 import { useMock } from '@/shared/config'
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { ApiError, type Schema } from '@/shared/api'
 import { api, LoginForm, logout, restoreSession, RoleNav, useUser } from '@/shared/auth'
 import { CheckIn } from './CheckIn'
+import { ActivityDetails } from './ActivityDetails'
+import styles from './style.css?inline'
 import { Demo } from './Demo'
 import { Icon, time, Trace } from './ui'
+
+const Console = lazy(() => import('@/shared/ConsoleEntry'))
 
 type Activity = Schema['ActivityWithPlan']
 type Notice = Schema['Notification']
 
-function Schedule({ item, changed }: { item: Activity; changed: boolean }) {
+function Schedule({ item, changed, participant, refreshVersion }: {
+  item: Activity; changed: boolean; participant: boolean; refreshVersion: number
+}) {
   const { activity, publishedPlan: plan } = item
   const start = time(activity.startAt)
   const end = time(activity.endAt)
@@ -28,6 +34,7 @@ function Schedule({ item, changed }: { item: Activity; changed: boolean }) {
       {changed ? <div role="status" className="change"><Icon name="change" />
         <div><strong>场地已变更，请前往{plan.venue.name}</strong><p>{plan.announcement}</p></div>
       </div> : <p>{plan.announcement}</p>}
+      {participant && <ActivityDetails activityId={activity.activityId} refreshVersion={refreshVersion} />}
       <footer>发布时间 · {time(plan.publishedAt)}（北京时间）</footer>
     </div>
   </article>
@@ -56,6 +63,7 @@ function Portal({ user, revision }: { user: Schema['SessionUser']; revision: num
   const inbox = location.pathname === '/portal/notifications'
   const [activities, setActivities] = useState<Activity[]>([])
   const [notices, setNotices] = useState<Notice[]>([])
+  const [noticeActivity, setNoticeActivity] = useState('')
   const [changed, setChanged] = useState(new Set<string>())
   const [loading, setLoading] = useState(true)
   const [refresh, setRefresh] = useState(0)
@@ -118,20 +126,35 @@ function Portal({ user, revision }: { user: Schema['SessionUser']; revision: num
     </section>
     return <CheckIn activityId={activityId} activity={activities.find(a => a.activity.activityId === activityId)} />
   }
+  const noticeIds = [...new Set(notices.map(notice => notice.activityId))]
+  const selectedActivity = noticeIds.includes(noticeActivity) ? noticeActivity : ''
+  const visibleNotices = selectedActivity
+    ? notices.filter(notice => notice.activityId === selectedActivity)
+    : notices
   return <>
     <div className="heading"><h1>{inbox ? '我的通知' : '我的活动'}</h1>
       <button onClick={retry} disabled={loading}><Icon name="refresh" />{loading ? '刷新中…' : '刷新最新安排'}</button>
     </div>
     {problem && <p role="alert">{denied ? '您无权查看此活动' : '部分安排未能更新，请重新刷新。'}
       {problem instanceof ApiError && <Trace id={problem.requestId} />}</p>}
+    {!denied && inbox && noticeIds.length > 1 && <label>
+      按活动筛选通知{' '}
+      <select value={selectedActivity} onChange={event => setNoticeActivity(event.target.value)}>
+        <option value="">全部活动</option>
+        {noticeIds.map(id => <option key={id} value={id}>
+          {activities.find(item => item.activity.activityId === id)?.activity.name ?? id}
+        </option>)}
+      </select>
+    </label>}
     {!denied && <div aria-busy={loading}>
-      {inbox ? notices.map(n => <Notification key={n.notificationId} notice={n}
+      {inbox ? visibleNotices.map(n => <Notification key={n.notificationId} notice={n}
         item={activities.find(a => a.activity.activityId === n.activityId)} />)
-        : activities.map(item => <Schedule key={item.activity.activityId} item={item}
+        : activities.map(item => <Schedule key={item.activity.activityId} item={item} participant={user.role === 'PARTICIPANT'}
+          refreshVersion={refresh + revision}
           changed={changed.has(item.activity.activityId) || notices.some(n =>
             n.activityId === item.activity.activityId && n.planVersionId === item.publishedPlan.planVersionId &&
             /换场|场地已变更|地点改为|场地改为|场地变更/.test(n.message + item.publishedPlan.announcement))} />)}
-      {!loading && !problem && !(inbox ? notices : activities).length &&
+      {!loading && !problem && !(inbox ? visibleNotices : activities).length &&
         <p className="empty">{inbox ? '暂无通知' : '暂无已发布的活动'}</p>}
       {!loading && !problem && refresh > 0 && <small role="status">已刷新最新安排</small>}
     </div>}
@@ -153,7 +176,16 @@ export function App() {
     } finally { setRestoring(false) }
   }
   useEffect(() => { void restore() }, [])
+  const onConsole = /^\/console(?:\/|$)/.test(location.pathname)
+  if (!restoring && user && onConsole && user.role !== 'PARTICIPANT') {
+    return <Suspense fallback={<p role="status">正在加载指挥台…</p>}>
+      <Console key={user.userId} user={user} onLogout={() => {
+        void logout().catch(() => setError('本地已退出，服务端注销未确认'))
+      }} />
+    </Suspense>
+  }
   return <>
+    <style>{styles}</style>
     <header><div className="bar">
       <div className="brand"><span aria-hidden="true">✳</span>EventMind</div>
       {user && <><RoleNav role={user.role} />
@@ -164,7 +196,9 @@ export function App() {
     <main>
       {error && <p role="alert">{error} <button onClick={restore}>重新验证</button></p>}
       {restoring ? <p role="status">正在验证会话…</p> : user
-        ? <Portal user={user} revision={revision} />
+        ? onConsole ? <section className="sheet" role="alert">
+          <h1>当前角色无权使用指挥台</h1><a href="/portal">返回门户</a>
+        </section> : <Portal key={user.userId} user={user} revision={revision} />
         : <section className="sheet login">
           <h1>登录活动工作台</h1>
           <p>{showDemo ? 'MOCK 数据 · 使用 demo-participant 和任意虚构密码' : '请使用活动账号登录'}</p>

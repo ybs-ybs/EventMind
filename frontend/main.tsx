@@ -1,7 +1,6 @@
 import { useMock } from '@/shared/config'
 import { createRoot } from 'react-dom/client'
 import { App } from '@/portal/App'
-import '@/portal/style.css'
 
 async function bootstrap() {
   const root = createRoot(document.getElementById('root')!)

@@ -47,10 +47,14 @@ export function currentUser(request: Request): Schema['SessionUser'] | null {
   return null
 }
 
+export function readReceipt(userId: string, activityId: string): Schema['CheckIn'] | null {
+  const saved = sessionStorage.getItem(receiptKey(userId, activityId))
+  return saved ? JSON.parse(saved) : null
+}
+
 export function record(userId: string, receipt: Schema['CheckIn']) {
-  const key = receiptKey(userId, receipt.activityId)
-  const saved = sessionStorage.getItem(key)
-  if (saved) return JSON.parse(saved) as Schema['CheckIn']
-  sessionStorage.setItem(key, JSON.stringify(receipt))
+  const saved = readReceipt(userId, receipt.activityId)
+  if (saved) return saved
+  sessionStorage.setItem(receiptKey(userId, receipt.activityId), JSON.stringify(receipt))
   return null
 }

@@ -180,3 +180,82 @@ it('不完整回执不显示签到成功，保留追踪 ID 和重试入口', asy
   screen.getByRole('button', { name: '重新签到' })
   expect(screen.queryByText('签到成功')).toBeNull()
 })
+
+it('指挥台深链接登录与刷新共用门户会话，参与者无权进入', async () => {
+  visit('/console/tasks')
+  await user.type(await screen.findByLabelText('账号'), 'demo-staff')
+  await user.keyboard('{Tab}example-only{Enter}')
+  await screen.findByRole('heading', { name: '现场指挥台' })
+  expect(location.pathname).toBe('/console/tasks')
+  visit('/console/tasks')
+  await screen.findByRole('heading', { name: '现场指挥台' })
+  visit('/portal')
+  await screen.findByRole('heading', { name: '我的活动' })
+  await user.click(screen.getByRole('button', { name: '退出登录' }))
+  visit('/console')
+  await signIn()
+  await screen.findByRole('heading', { name: '当前角色无权使用指挥台' })
+})
+
+it('两场活动仅读取各自已发布公告，回到门户后可查看原签到回执', async () => {
+  const { default: spec } = await import('../../contracts/openapi.json')
+  const first = spec.paths['/activities'].get.responses[200].content['application/json'].examples.beforeApproval.value.items[0]
+  const second = {
+    activity: { ...first.activity, activityId: 'act-demo-02', name: '第二场活动' },
+    publishedPlan: { ...first.publishedPlan, planVersionId: 'plan-b' },
+  }
+  server.use(
+    http.get('*/api/v1/activities', () => HttpResponse.json({ items: [first, second] })),
+    http.get('*/api/v1/activities/act-demo-02/check-ins/me', () => HttpResponse.json({ receipt: null })),
+    http.get('*/api/v1/activities/:id/announcements', ({ params }) => HttpResponse.json({ items: [
+      { kind: 'ANNOUNCEMENT', entryId: 'notice-' + params.id, targetId: 'plan',
+        createdAt: '2026-01-10T10:00:00Z', details: { message: '公告 ' + params.id } },
+      { kind: 'DRAFT', entryId: 'draft', targetId: 'plan', details: { message: '草稿不可见' } },
+    ] })),
+  )
+  visit(normal)
+  await signIn()
+  await scan('签到成功')
+  visit('/portal')
+  const panels = await screen.findAllByText('查看签到回执与公告')
+  await user.click(panels[0])
+  await screen.findByText(/已签到 · 回执 chk-demo-01/)
+  await screen.findByText('公告 act-demo-01')
+  await user.click(panels[1])
+  await screen.findByText('尚未签到')
+  await screen.findByText('公告 act-demo-02')
+  expect(screen.queryByText('草稿不可见')).toBeNull()
+
+  const firstReceipt = spec.paths['/activities/{activityId}/check-ins'].post.responses[201]
+    .content['application/json'].examples.default.value
+  server.use(
+    http.get('*/api/v1/activities/act-demo-02/check-ins/me', () => HttpResponse.json({
+      receipt: { ...firstReceipt, activityId: 'act-demo-02', checkInId: 'chk-02', alreadyCheckedIn: true },
+    })),
+    http.get('*/api/v1/activities/act-demo-02/announcements', () => HttpResponse.json({ items: [
+      { kind: 'ANNOUNCEMENT', entryId: 'new-02', targetId: 'plan-b',
+        createdAt: '2026-01-10T10:30:00Z', details: { message: '第二场新公告' } },
+    ] })),
+  )
+  await user.click(screen.getByRole('button', { name: '刷新最新安排' }))
+  await screen.findByText('第二场新公告')
+  await screen.findByText(/已签到 · 回执 chk-02/)
+  expect(panels[1].closest('details')?.open).toBe(true)
+})
+
+it('按活动筛选本人通知，切回全部时恢复原列表', async () => {
+  const { default: spec } = await import('../../contracts/openapi.json')
+  const notice = spec.paths['/me/notifications'].get.responses[200].content['application/json'].examples.default.value.items[0]
+  server.use(http.get('*/api/v1/me/notifications', () => HttpResponse.json({ items: [
+    { ...notice, message: '第一场换场通知' },
+    { ...notice, notificationId: 'ntf-second', activityId: 'act-demo-02', message: '第二场换场通知' },
+  ] })))
+  visit('/portal/notifications')
+  await signIn()
+  const filter = await screen.findByLabelText('按活动筛选通知')
+  await user.selectOptions(filter, 'act-demo-02')
+  expect(screen.queryByText('第一场换场通知')).toBeNull()
+  screen.getByText('第二场换场通知')
+  await user.selectOptions(filter, '')
+  screen.getByText('第一场换场通知')
+})

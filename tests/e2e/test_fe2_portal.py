@@ -11,7 +11,7 @@ from sqlalchemy import select
 import uvicorn
 
 from backend.core.api import create_app
-from backend.core.db import StageRun, transaction
+from backend.core.db import StageRun, User, transaction
 from backend.operations.models import CheckIn
 from backend.operations.test_flow import proposal
 
@@ -32,6 +32,11 @@ def test_fe2_portal(tmp_path):
                     break
                 time.sleep(0.05)
             assert server.started, "FastAPI 启动失败"
+            # 同期讲座已有独立活动与占用，给同一测试用户授权以区分活动不符与越权。
+            with transaction(app.state.engine, True) as tx:
+                for user_id in ("demo-participant", "demo-commander"):
+                    actor = tx.get(User, user_id)
+                    actor.activities = [*actor.activities, "act-lecture"]
             with httpx.Client(base_url=origin, trust_env=False) as client:
                 _, body = proposal(client)
             with transaction(app.state.engine) as tx:
@@ -42,8 +47,10 @@ def test_fe2_portal(tmp_path):
             subprocess.run(["node", "node_modules/vitest/vitest.mjs", "run", "portal/real.test.tsx"],
                            cwd=frontend, env=env, check=True, timeout=60)
             with transaction(app.state.engine) as tx:
-                row = tx.scalars(select(CheckIn)).one()
-                assert (row.activity_id, row.participant_id) == ("act-demo-01", "demo-participant")
+                rows = tx.scalars(select(CheckIn)).all()
+                assert sorted((row.activity_id, row.participant_id) for row in rows) == [
+                    ("act-demo-01", "demo-participant"), ("act-lecture", "demo-participant"),
+                ]
         finally:
             server.should_exit = True
             thread.join(timeout=5)

@@ -15,7 +15,9 @@ FE-1 负责 `console/`：指挥台、任务卡、审批交互与界面级 mock�
 | `npm run build:integration` | 联调构建，可在 .env.integration.local 设置 VITE_API_BASE_URL |
 | `npm run build` | 生产构建，可在 .env.production.local 设置 VITE_API_BASE_URL |
 
-两种构建都禁用 MSW、调试浮层和模拟会话。部署 dist 时由站点反向代理 /api/v1，并为 /portal 等前端路径配置 index.html 回退。Vite 开发代理不随静态文件部署。
+两种构建都禁用 MSW、调试浮层和模拟会话。部署 dist 时由站点反向代理 /api/v1，并为 /portal、/console 和 /login 等前端路径配置 index.html 回退。Vite 开发代理不随静态文件部署。
+
+共享入口按角色打开门户或指挥台。同一网址及标签页内共享登录、注销和会话恢复。直接访问 `/console/incidents`、`/console/tasks` 或签到链接时，登录会恢复原地址。指挥台自己的独立入口与专用模拟场景可继续按 `console/README.md` 启动。
 
 ### 模拟模式
 
@@ -95,7 +97,7 @@ const receipt = await api.post('/activities/{activityId}/check-ins', {
 
 ### 参与者门户与扫码签到
 
-- `/portal` 展示已发布安排。“刷新最新安排”同时获取活动与本人通知。`/portal/notifications` 展示通知。
+- `/portal` 展示已发布安排。参与者展开活动卡可读取该活动的本人签到回执和已发布公告。“刷新最新安排”同时获取活动与本人通知。`/portal/notifications` 展示通知。
 - 扫码入口为 `/portal/activities/:activityId/check-in?token=...`。生成链接时对 token 做 URL 编码。未登录时先登录，回跳后需要点击“确认签到”，不会自动提交。
 - 在模拟模式打开右下角“MOCK 数据”，可换场、模拟过期、重置和打开四种签到链接。重扫请再次打开正常链接。场地取自当前发布版本，签到回执接口本身不返回场地。
 - 运行 `npm test -- portal/App.test.tsx` 验证门户主线、回跳和重试。跨域联调时需暴露 X-Request-Id 响应头。
