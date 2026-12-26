@@ -4,7 +4,7 @@ import { ApiError, jobLocation, requireData, type ConsoleClient, type Schema, ty
 import { Dialog } from './incidents';
 import { Empty, Failure, formatDate, formatTime } from './ui';
 import { record, records, text } from './field-common';
-import { comparisonFor, conflictWindows, NoSolution, PlanningComparison } from './planning-evidence';
+import { comparisonFor, conflictWindows, NoSolution, PlanningComparison, PlanningWarnings } from './planning-evidence';
 
 const jobStatus: Record<Schema['Job']['status'], string> = {
   QUEUED: '排队中', RUNNING: '正在校验场地', SUCCEEDED: '候选已生成', NO_FEASIBLE_SOLUTION: '无可用场地', FAILED: '规划失败',
@@ -24,11 +24,12 @@ interface PlanningProps {
   refreshIncidents: () => void;
   refreshActivities: () => Promise<void>;
   history?: Schema['OperationHistory'];
+  historyError: unknown;
   refreshHistory: () => void;
 }
 
 export function Planning({ client, keys, item, user, incident, mock, defaultReject, refreshIncidents,
-  refreshActivities, history, refreshHistory }: PlanningProps) {
+  refreshActivities, history, historyError, refreshHistory }: PlanningProps) {
   const activityId = item.activity.activityId;
   const storageKey = `eventmind.console.job:${user.userId}:${activityId}`;
   const [tracked, setTracked] = useState(() => mock ? '' : sessionStorage.getItem(storageKey) ?? '');
@@ -190,6 +191,8 @@ export function Planning({ client, keys, item, user, incident, mock, defaultReje
         {!job && jobError == null && <Empty>{tracked ? '正在恢复规划进度…' : '选中一条异常并发起规划。'}</Empty>}
         {job && <div className="job-state" role="status"><span className={`pill ${job.status === 'SUCCEEDED' ? 'pill-active' : 'pill-muted'}`}>{jobStatus[job.status]}</span>
           <span className="meta">任务 <code>{job.jobId}</code> · 事件 <code>{job.incidentId}</code></span></div>}
+        {job && (job.status === 'SUCCEEDED' || job.status === 'NO_FEASIBLE_SOLUTION') &&
+          <PlanningWarnings jobId={job.jobId} history={history} error={historyError} refresh={refreshHistory} />}
         {slow && <p className="meta">规划仍在后台运行，可以稍后继续查看。</p>}
         {(slow || (tracked && jobError != null)) && <button type="button" onClick={() => setAttempt((count) => count + 1)}><RefreshCw size={15} /> 继续查询任务</button>}
         {job?.status === 'FAILED' && <Empty>{job.failureCode === 'STALE_BASELINE' ? '计划或资源基线已变化，请重新规划。' : '后台规划失败，请重新规划。'}</Empty>}

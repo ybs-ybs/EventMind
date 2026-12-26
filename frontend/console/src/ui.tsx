@@ -7,7 +7,7 @@ export const roles: Record<Schema['SessionUser']['role'], string> = {
 };
 
 export const risk: Record<Schema['Incident']['riskSeverity'], string> = {
-  HIGH: '高风险', MEDIUM: '中风险', LOW: '低风险', UNKNOWN: '待分析',
+  HIGH: '高风险', MEDIUM: '中风险', LOW: '低风险', UNKNOWN: '未定级',
 };
 
 const date = new Intl.DateTimeFormat('zh-CN', {

@@ -93,6 +93,8 @@ button.exit { color: white; background: transparent; border-color: #55706a; }
 .empty { padding: 28px 17px; text-align: center; color: var(--muted); border: 1px dashed #ccd9d2; border-radius: 9px; background: #f8faf9; }
 .empty svg { vertical-align: text-bottom; }
 .incident-list, .exclusions ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.incident-order { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin-bottom: 12px; }
+.incident-order select { width: auto; min-height: 34px; padding: 5px 8px; font-size: 13px; }
 button.incident { width: 100%; justify-content: space-between; text-align: left; padding: 12px; border-color: #e1e9e3; }
 button.incident[aria-pressed="true"] { background: #edf7f2; border-color: #b5d6c8; }
 .incident-body { min-width: 0; display: grid; gap: 4px; flex: 1; }
@@ -106,6 +108,8 @@ button.incident[aria-pressed="true"] { background: #edf7f2; border-color: #b5d6c
 .selection { color: #283f3a; font-size: 13px; overflow-wrap: anywhere; }
 .selection > span { color: var(--muted); margin-right: 6px; }
 .job-state { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; }
+.planning-warning { padding: 10px 12px; color: #70430e; background: #fff4df; border-radius: 8px; font-size: 13px; }
+.planning-warning ul { margin: 4px 0 0; padding-left: 20px; }
 .candidate { display: grid; gap: 11px; background: #f7fbf8; border: 1px solid #d9e9df; border-radius: 11px; padding: 14px; }
 .candidate-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .candidate h3 { display: flex; align-items: center; gap: 6px; }

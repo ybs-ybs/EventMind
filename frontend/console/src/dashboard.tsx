@@ -2,7 +2,7 @@ import { Activity, Radio, RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import type { Scenario } from '../../mocks/console/scenarios';
 import { requireData, type ConsoleClient, type Schema, type WriteKeys } from './api';
-import { Incidents } from './incidents';
+import { Incidents, sortIncidents } from './incidents';
 import { Planning } from './planning';
 import { Tasks } from './tasks';
 import { Empty, Failure, Summary } from './ui';
@@ -60,6 +60,7 @@ function Workspace({ item, client, user, keys, refreshActivities, scenario }: {
 }) {
   const canView = user.role === 'COMMANDER' || user.role === 'VENUE_MANAGER';
   const [items, setItems] = useState<Schema['Incident'][]>([]);
+  const [order, setOrder] = useState<'risk' | 'time'>('risk');
   const [selected, setSelected] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<unknown>();
@@ -88,7 +89,13 @@ function Workspace({ item, client, user, keys, refreshActivities, scenario }: {
     return () => controller.abort();
   }, [activityId, canView, client, reload]);
 
-  const incident = items.find((entry) => entry.incidentId === selected) ?? items[0];
+  const ordered = sortIncidents(items, order);
+  const incident = ordered.find((entry) => entry.incidentId === selected) ?? ordered[0];
+  function changeOrder(next: typeof order) {
+    if (incident) setSelected(incident.incidentId);
+    setOrder(next);
+  }
+
   if (!canView) return <section className="panel"><Empty><Activity size={19} /> 当前角色无权使用异常与规划工作台。</Empty></section>;
 
   return <>
@@ -97,11 +104,12 @@ function Workspace({ item, client, user, keys, refreshActivities, scenario }: {
     </nav>}
     <div hidden={page !== 'planning'}>
       <div className="workspace">
-        <Incidents items={items} selectedId={incident?.incidentId ?? ''} choose={setSelected} refresh={refresh}
+        <Incidents items={ordered} order={order} changeOrder={changeOrder}
+          selectedId={incident?.incidentId ?? ''} choose={setSelected} refresh={refresh}
           error={error} loading={loading} client={client} item={item} user={user} keys={keys} />
         <Planning client={client} item={item} user={user} keys={keys} incident={incident} mock={Boolean(scenario)}
           defaultReject={scenario === 'reject'} refreshActivities={refreshActivities} refreshIncidents={refresh}
-          history={history.data} refreshHistory={history.refresh} />
+          history={history.data} historyError={history.error} refreshHistory={history.refresh} />
       </div>
     </div>
     {page === 'tasks' && <>

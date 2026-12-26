@@ -1,7 +1,45 @@
 import { useState } from 'react';
 import { requireData, type Schema } from './api';
 import { type ActivityScope, FormDialog, formText, record, records, text, writeActivity } from './field-common';
-import { formatDate } from './ui';
+import { Failure, formatDate } from './ui';
+
+const stageNames: Record<string, string> = {
+  EVENT_ANALYSIS: '事件分析', IMPACT_ANALYSIS: '影响分析',
+  RESOURCE_SCHEDULING: '资源调度', DYNAMIC_PLANNING: '动态规划',
+};
+const degradationReasons: Record<string, string> = {
+  TIMEOUT: '运行超时', INVALID_OUTPUT: '输出格式无效', PROVIDER_ERROR: '模型服务异常',
+  AGENT_UNAVAILABLE: '分析服务不可用', RULES_MISMATCH: '结果与规则不一致',
+  PROPOSAL_MISMATCH: '模型建议与校验结果不一致',
+};
+
+export function PlanningWarnings({ jobId, history, error, refresh }: {
+  jobId: string;
+  history?: Schema['OperationHistory'];
+  error: unknown;
+  refresh: () => void;
+}) {
+  if (error != null) return <div className="stack">
+    <p>无法核对本次规划的降级状态。</p>
+    <Failure error={error} />
+    <button type="button" className="field-action" onClick={refresh}>重查运行记录</button>
+  </div>;
+
+  const degraded = records(history?.stages).filter((row) => row.jobId === jobId && row.status === 'DEGRADED');
+  if (!degraded.length) return null;
+  return <div className="planning-warning" role="status">
+    <strong>本次规划已降级，系统使用备用结果。请核对规则依据和现场情况。</strong>
+    <ul>{degraded.map((row, index) => {
+      const stage = text(row.stage) ?? '规划阶段';
+      const model = record(row.modelRun);
+      const code = text(row.errorCode) ?? text(model.errorCode) ?? text(model.status);
+      const reason = code && degradationReasons[code];
+      return <li key={text(row.runId) ?? index}>
+        {stageNames[stage] ?? stage}{reason && ` · ${reason}`}
+      </li>;
+    })}</ul>
+  </div>;
+}
 
 export function comparisonFor(historyJob: Record<string, unknown> | undefined) {
   return records(historyJob?.comparison);

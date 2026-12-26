@@ -15,8 +15,23 @@ export function Dialog({ title, close, children }: { title: string; close: () =>
   </dialog>;
 }
 
+type IncidentOrder = 'risk' | 'time';
+const riskPriority: Record<Schema['Incident']['riskSeverity'], number> = {
+  HIGH: 3, MEDIUM: 2, LOW: 1, UNKNOWN: 0,
+};
+
+export function sortIncidents(items: Schema['Incident'][], order: IncidentOrder) {
+  return [...items].sort((left, right) => {
+    const priority = order === 'risk' ? riskPriority[right.riskSeverity] - riskPriority[left.riskSeverity] : 0;
+    return priority || Date.parse(right.reportedAt) - Date.parse(left.reportedAt)
+      || left.incidentId.localeCompare(right.incidentId);
+  });
+}
+
 interface IncidentProps {
   items: Schema['Incident'][];
+  order: IncidentOrder;
+  changeOrder: (order: IncidentOrder) => void;
   selectedId: string;
   choose: (id: string) => void;
   refresh: () => void;
@@ -29,7 +44,7 @@ interface IncidentProps {
 }
 
 export function Incidents(props: IncidentProps) {
-  const { items, selectedId, choose, refresh, error, loading, user } = props;
+  const { items, order, changeOrder, selectedId, choose, refresh, error, loading, user } = props;
   const [report, setReport] = useState(false);
   return <section id="incidents" className="panel" aria-labelledby="incidents-title">
     <div className="panel-heading"><div><span className="section-icon amber"><AlertTriangle size={19} /></span>
@@ -41,6 +56,14 @@ export function Incidents(props: IncidentProps) {
       {error != null && <Failure error={error} />}
       {loading && !items.length && <Empty>正在读取异常记录…</Empty>}
       {!loading && error == null && !items.length && <Empty>当前活动暂无异常记录</Empty>}
+      {items.length > 0 && <div className="incident-order">
+        <select aria-label="异常排序" value={order}
+          onChange={(event) => changeOrder(event.target.value === 'time' ? 'time' : 'risk')}>
+          <option value="risk">按风险等级</option>
+          <option value="time">按上报时间</option>
+        </select>
+        <p className="meta">{order === 'risk' ? '高 → 中 → 低 → 未定级，同级最新上报优先' : '最新上报优先'}</p>
+      </div>}
       {items.length > 0 && <ul className="incident-list">{items.map((entry) => {
         const taskException = entry.type === 'TASK_EXCEPTION';
         // A generic task exception does not change venue availability.
@@ -48,7 +71,7 @@ export function Incidents(props: IncidentProps) {
         return <li key={entry.incidentId}>
           <button className="incident" type="button" aria-pressed={selectedId === entry.incidentId} onClick={() => choose(entry.incidentId)}>
             <span className="incident-body"><span className="incident-title">{entry.description}</span>
-              <span className="meta">{formatDate(entry.occurredAt)} · {entry.venueId}</span>
+              <span className="meta">发生 {formatDate(entry.occurredAt)} · 上报 {formatDate(entry.reportedAt)} · {entry.venueId}</span>
               <span className="meta">{taskException ? '任务异常' : '场地故障'} · 上报人 {entry.reportedBy}{entry.taskId && ` · 任务 ${entry.taskId}`}</span>
               {tags.length > 0 && <span className="risk-tags">{tags.map((tag) => <span key={tag}>{tag}</span>)}</span>}
             </span><span className={`pill risk-${entry.riskSeverity.toLowerCase()}`}>{risk[entry.riskSeverity]}</span><ChevronRight size={17} />
